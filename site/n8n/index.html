@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>n8n workflow · artechive</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+main{max-width:1100px;margin:0 auto;padding:28px max(4vw,16px) 64px}
+h1{font-size:clamp(28px,5vw,40px);margin:.1em 0 .3em}
+h2{font-size:22px;margin:1.8em 0 .5em}
+.lede{color:var(--soft);max-width:70ch;margin:0 0 1em}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+.btn{font:600 15px/1 var(--sans);padding:10px 14px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:var(--bg);cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--acc)}
+.note{font-size:14px;color:var(--soft)}
+.graph{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}
+.graph svg{display:block;margin:0 auto;width:100%;height:auto;font-family:var(--sans)}
+.graph .node rect{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.graph .node.trigger rect{stroke:var(--leaf);stroke-width:2.5}
+.graph .node.risky rect{stroke:var(--bark);stroke-width:2.5}
+.graph .node.disabled{opacity:.5}
+.graph .node .n{fill:var(--ink);font-size:13px;font-weight:600}
+.graph .node .t{fill:var(--soft);font-size:11px}
+.graph path{fill:none;stroke:var(--soft);stroke-width:1.5}
+.graph path.sub{stroke-dasharray:4 4}
+.graph .sticky rect{fill:var(--parch);stroke:none;opacity:.5}
+.creds{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+.creds li{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:14px}
+.creds code,.nodes code{font:13px/1.4 var(--mono)}
+.nodes{display:grid;gap:10px}
+.nodes details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.nodes summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.nodes summary b{font-size:16px}
+.nodes .tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--soft)}
+.nodes .tag.risky{border-color:var(--bark);color:var(--bark)}
+.nodes pre{overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0 0;font:13px/1.45 var(--mono);max-height:420px}
+.nodes dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:10px 0 0;font-size:14px}
+.nodes dt{color:var(--soft)}
+.nodes dd{margin:0;overflow-wrap:anywhere}
+.err{color:var(--bark)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="home" href="/"><span class="name">artechive</span></a>
+</div></header>
+<main id="main">
+  <p>Loading…</p>
+</main>
+<script>
+{
+  const main = document.getElementById('main');
+  const src = new URLSearchParams(location.search).get('src') || '';
+  const m = /^\/a\/([a-z0-9]+(?:-[a-z0-9]+)*)\/workflow\.json$/.exec(src);
+
+  // Small DOM helper: el('p', {class: 'x'}, 'text', child, ...). Text is never parsed as HTML.
+  const el = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v);
+    for (const k of kids.flat()) if (k != null) e.append(k instanceof Node ? k : String(k));
+    return e;
+  };
+  const svg = (tag, attrs = {}, ...kids) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    for (const k of kids) e.append(k);
+    return e;
+  };
+  const fail = (msg) => main.replaceChildren(el('p', { class: 'err' }, msg));
+
+  const shortType = (t) => String(t).replace(/^(@n8n\/)?n8n-nodes-(base|langchain)\./, '').replace(/^@[^/]+\//, '');
+  const isTrigger = (n) => /trigger|webhook/i.test(n.type) || n.type === 'n8n-nodes-base.start';
+  // Nodes worth a look before importing, and what they do.
+  const RISK_LABEL = {
+    'n8n-nodes-base.executeCommand': 'runs commands', 'n8n-nodes-base.ssh': 'runs commands',
+    'n8n-nodes-base.code': 'runs code', 'n8n-nodes-base.function': 'runs code', 'n8n-nodes-base.functionItem': 'runs code',
+    'n8n-nodes-base.httpRequest': 'network', 'n8n-nodes-base.webhook': 'webhook',
+  };
+  const RISKY = new Set(Object.keys(RISK_LABEL));
+  const trunc = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+  if (!m) {
+    fail('This viewer only opens workflow.json files under /a/<slug>/.');
+  } else {
+    const slug = m[1];
+    Promise.all([
+      fetch(src).then((r) => { if (!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r.text(); }),
+      fetch(`/a/${slug}/artefact.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ])
+      .then(([raw, meta]) => render(slug, raw, JSON.parse(raw), meta))
+      .catch((e) => fail(`Could not load ${src}: ${e.message}`));
+  }
+
+  function render(slug, raw, wf, meta) {
+    const nodes = Array.isArray(wf.nodes) ? wf.nodes.filter((n) => n && typeof n.name === 'string') : [];
+    const title = meta?.title || wf.name || slug;
+    document.title = `${title} · artechive`;
+
+    // Copy and download.
+    const status = el('span', { class: 'note', role: 'status' });
+    const copy = el('button', { class: 'btn', type: 'button' }, 'Copy workflow');
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(raw);
+        status.textContent = 'Copied. In n8n, open a new workflow and paste (Ctrl+V) onto the canvas.';
+      } catch {
+        const ta = el('textarea', { 'aria-label': 'workflow JSON', rows: '6', style: 'width:100%' });
+        ta.value = raw;
+        status.replaceChildren('Copying was blocked; select the text below and copy it.', ta);
+        ta.select();
+      }
+    });
+    const download = el('a', { class: 'btn ghost', href: src, download: `${slug}.json` }, 'Download workflow.json');
+
+    // Credentials it expects to find in your n8n.
+    const creds = new Map();
+    for (const n of nodes) for (const [type, ref] of Object.entries(n.credentials || {})) creds.set(`${type}\0${ref?.name ?? ''}`, { type, name: ref?.name ?? '' });
+
+    main.replaceChildren(
+      el('h1', {}, title),
+      meta?.description ? el('p', { class: 'lede' }, meta.description) : null,
+      el('p', { class: 'note' }, `n8n workflow "${wf.name ?? slug}" · ${nodes.length} node${nodes.length === 1 ? '' : 's'}`,
+        meta?.submitted_by || meta?.created ? ' · added' : '', meta?.submitted_by ? ` by ${meta.submitted_by}` : '', meta?.created ? ` on ${meta.created}` : ''),
+      el('div', { class: 'actions' }, copy, download, status),
+      el('p', { class: 'note' }, 'Archived for reference. Nothing here runs it: importing into n8n is up to you, and it arrives inactive.'),
+      el('h2', {}, 'Graph'),
+      el('div', { class: 'graph' }, graph(nodes, wf.connections || {})),
+      el('h2', {}, 'Credentials it uses'),
+      creds.size
+        ? el('ul', { class: 'creds' }, [...creds.values()].map((c) => el('li', {}, el('code', {}, c.type), c.name ? ` "${c.name}"` : '')))
+        : el('p', { class: 'note' }, 'None.'),
+      el('h2', {}, 'Nodes'),
+      el('div', { class: 'nodes' }, nodes.filter((n) => n.type !== 'n8n-nodes-base.stickyNote').map(nodeDetails)),
+    );
+  }
+
+  function graph(nodes, connections) {
+    const W = 170, H = 54;
+    const pos = new Map();
+    for (const n of nodes) {
+      const [x, y] = Array.isArray(n.position) ? n.position.map(Number) : [0, 0];
+      pos.set(n.name, { x: x || 0, y: y || 0, n });
+    }
+    if (!pos.size) return el('p', { class: 'note' }, 'No nodes.');
+    const xs = [...pos.values()].map((p) => p.x), ys = [...pos.values()].map((p) => p.y);
+    const minX = Math.min(...xs) - 30, minY = Math.min(...ys) - 30;
+    const width = Math.max(...xs) - minX + W + 30, height = Math.max(...ys) - minY + H + 30;
+    // Shrinks to fit the page down to 60% (then scrolls); never grows past natural size.
+    const root = svg('svg', { viewBox: `${minX} ${minY} ${width} ${height}`, style: `max-width:${Math.round(width)}px;min-width:${Math.round(width * 0.6)}px`, role: 'img', 'aria-label': 'Workflow graph' });
+
+    // Sticky notes sit behind everything.
+    for (const p of pos.values()) {
+      if (p.n.type !== 'n8n-nodes-base.stickyNote') continue;
+      const w = Number(p.n.parameters?.width) || 240, h = Number(p.n.parameters?.height) || 160;
+      root.append(svg('g', { class: 'sticky' }, svg('rect', { x: p.x, y: p.y, width: w, height: h, rx: 6 })));
+    }
+    for (const [from, outputs] of Object.entries(connections)) {
+      const a = pos.get(from);
+      if (!a) continue;
+      for (const [kind, lists] of Object.entries(outputs || {})) {
+        (Array.isArray(lists) ? lists : []).forEach((targets, i, all) => {
+          for (const t of Array.isArray(targets) ? targets : []) {
+            const b = pos.get(t?.node);
+            if (!b) continue;
+            const x1 = a.x + W, y1 = a.y + H / 2 + (all.length > 1 ? (i - (all.length - 1) / 2) * 14 : 0);
+            const x2 = b.x, y2 = b.y + H / 2;
+            const dx = Math.max(40, Math.abs(x2 - x1) / 2);
+            root.append(svg('path', { d: `M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`, class: kind === 'main' ? '' : 'sub' }));
+          }
+        });
+      }
+    }
+    for (const p of pos.values()) {
+      const n = p.n;
+      if (n.type === 'n8n-nodes-base.stickyNote') continue;
+      const cls = ['node', isTrigger(n) ? 'trigger' : '', RISKY.has(n.type) ? 'risky' : '', n.disabled ? 'disabled' : ''].join(' ');
+      const g = svg('g', { class: cls },
+        svg('rect', { x: p.x, y: p.y, width: W, height: H, rx: 8 }),
+        svg('text', { class: 'n', x: p.x + 12, y: p.y + 23 }, trunc(n.name, 22)),
+        svg('text', { class: 't', x: p.x + 12, y: p.y + 41 }, trunc(shortType(n.type), 26)),
+      );
+      const tip = svg('title');
+      tip.textContent = `${n.name}\n${n.type}`;
+      g.append(tip);
+      root.append(g);
+    }
+    return root;
+  }
+
+  function nodeDetails(n) {
+    const p = n.parameters || {};
+    const facts = [];
+    const add = (k, v) => { if (v !== undefined && v !== null && v !== '') facts.push(el('dt', {}, k), el('dd', {}, typeof v === 'string' ? v : JSON.stringify(v))); };
+    add('method', p.method);
+    add('url', p.url);
+    add('path', p.path);
+    add('authentication', p.authentication);
+    add('command', p.command);
+    for (const [type, ref] of Object.entries(n.credentials || {})) add('credential', `${type} "${ref?.name ?? ''}"`);
+    add('notes', n.notes);
+    const code = p.jsCode || p.pythonCode || p.functionCode || p.code;
+    return el('details', {},
+      el('summary', {},
+        el('b', {}, n.name),
+        el('code', {}, shortType(n.type)),
+        isTrigger(n) ? el('span', { class: 'tag' }, 'trigger') : null,
+        RISKY.has(n.type) ? el('span', { class: 'tag risky' }, RISK_LABEL[n.type]) : null,
+        n.disabled ? el('span', { class: 'tag' }, 'disabled') : null,
+      ),
+      facts.length ? el('dl', {}, facts) : null,
+      typeof code === 'string' ? el('pre', {}, code) : null,
+      el('details', {}, el('summary', { class: 'note' }, 'All parameters'), el('pre', {}, JSON.stringify(p, null, 2))),
+    );
+  }
+}
+</script>
+</body>
+</html>

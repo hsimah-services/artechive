@@ -1,0 +1,29 @@
+{
+  "name": "artechive-intake",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Artechive intake: MCP and REST service that validates, lints, reviews and commits artefacts to voyagr",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test --test-reporter=spec 'test/**/*.test.ts'",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/server.mjs --banner:js=\"import { createRequire as __artechiveRequire } from 'node:module'; const require = __artechiveRequire(import.meta.url);\"",
+    "smoke": "node test/dist.smoke.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "acorn": "8.19.0",
+    "acorn-walk": "8.3.5",
+    "html-validate": "11.25.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}

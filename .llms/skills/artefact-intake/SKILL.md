@@ -1,0 +1,54 @@
+---
+name: artefact-intake
+description: Keep a small self-contained web page (HTML/CSS/JS), Markdown document or n8n workflow in artechive, the loft's archive at artefacts.loft.hsimah.com. Use when the user wants to keep, save, archive, add, update or delete an artefact, or hands you a page or workflow to store, whether pasted, a local file, a claude.ai artifact link, or something built earlier in the conversation. Also use when asked to build a small tool or page "for artechive".
+---
+
+# Artefact intake
+
+Artefacts are submitted to the artechive intake service, which checks them, has a local model review them, and commits them to the voyagr repo with the user as author. You never push to voyagr yourself.
+
+## How to reach the service
+
+- **MCP** (preferred): tools `get_rules`, `submit_artefact`, `get_submission`, `list_artefacts`, `get_artefact` and `delete_artefact` from the `artechive` server. If they aren't available, tell the user how to add the server (below) or use the CLI.
+- **CLI**: `scripts/artechive` in the artechive repo (curl and jq). It needs `ARTECHIVE_TOKEN` set to the user's Forgejo token. Run `scripts/artechive help` to see the commands.
+
+Adding the MCP server to Claude Code (the user runs this, with their own token, which needs only the `read:user` scope):
+
+```sh
+claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp --header "Authorization: Bearer <forgejo token>"
+```
+
+## Steps
+
+1. **Read the rules** with `get_rules` (or `scripts/artechive rules`). They are short, and they decide whether a submission passes.
+
+2. **Find the source.**
+   - **Pasted HTML, Markdown or workflow JSON:** use it as given.
+   - **A local file or folder:** read every file you'll send.
+   - **A claude.ai artifact link:** read it with the artifacts tool (`read_artifact`) if you have one; otherwise ask the user to paste it.
+   - **Something to build now:** build it to the rules from the start: one `index.html` with inline CSS and JS, no libraries unless they're really needed, light and dark mode, works at 400px wide, and sample content that shows it working.
+   - **An n8n workflow:** export it from n8n (it must be inactive, with no pinned data); the kind is `n8n` and the file is `workflow.json`.
+
+3. **Shape it.**
+   - Vendor anything loaded from another host: download it into `vendor/` at the exact version used, keep its licence file next to it, and point the page at `./vendor/...`. Read what you download.
+   - Replace web fonts with a system font stack, or vendor the font file and its licence.
+   - Make root-absolute paths (`/x.js`) relative (`./x.js`).
+   - Remove anything that needs a server or another host. If the page can't work without one, tell the user it doesn't fit artechive.
+   - Strip secrets, tokens and personal details from the content and the sample data.
+   - Otherwise leave the look and behaviour alone. Intake isn't a redesign; if you fix something clearly broken, say so.
+
+4. **Name and describe it.** Pick a short kebab-case slug that says what it does (`mirror-teleprompter`, not `tool-1`). Slugs are permanent URLs and deleted slugs are retired, so confirm the slug with the user unless it's obvious. Check `list_artefacts` for clashes and reuse existing tags. Write `meta`: `title`, `description` (what it does and when you'd use it), `tags`, `made_with` (e.g. "Claude"), and `prompt` (the original ask, without personal details). The service writes `artefact.json` and the date.
+
+5. **Submit** with `submit_artefact({slug, kind, meta, files})`. Each file is `{path, content}`; binary files take `encoding: "base64"`. With the CLI, put the files and an `artefact.json` holding the meta in a folder, then run `scripts/artechive submit DIR`.
+
+6. **Wait for the result.** Poll `get_submission(id)` every 15–30 seconds. The model review can take a few minutes. (The CLI waits for you.)
+   - **committed:** give the user the URL. It's live within about 5 minutes.
+   - **unchanged:** what you sent matches what's already published, so nothing was committed.
+   - **rejected:** errors can't be overridden. Fix them and submit again, or explain to the user why it can't be kept.
+   - **blocked:** show the user every warning. Fix what you can and resubmit. Only if the user, having seen the warnings, still wants it as it is, resubmit with `force: {reason}`, giving their reason in their words. Never force on your own judgement. The reason and the overridden warnings are recorded in the commit.
+   - **error:** a service problem (for example, the reviewer was unreachable). Tell the user and try again later.
+
+## Changing or removing one
+
+- **Update:** `get_artefact(slug)` (or `scripts/artechive get SLUG DIR`), edit it, then submit **every** file again with `clobber_slug: true` (`--clobber-slug`). The folder is replaced as a whole and its `created` date is kept.
+- **Delete:** only when the user asks. `delete_artefact(slug, reason)`. The slug is retired for good, and its URL says "removed" with the reason. A maintainer can undo it with a git revert.

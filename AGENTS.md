@@ -1,0 +1,63 @@
+# Artechive: rules for agents working on this repo
+
+Artechive is the service that hosts the loft's agent-made artefacts at `https://artefacts.loft.hsimah.com`. The artefacts themselves live in a separate repo, **voyagr** (`hsimah-services/voyagr`). This repo holds everything needed to run the service: the site, the checks, the containers.
+
+- **Making or submitting an artefact?** Read [docs/artefact-rules.md](docs/artefact-rules.md) and use the `artefact-intake` skill ([.llms/skills/artefact-intake/SKILL.md](.llms/skills/artefact-intake/SKILL.md)). Don't add artefacts to this repo: `examples/` only holds a couple for local testing.
+- **Changing the service?** Read on.
+
+## Layout
+
+```
+site/                 gallery (/), Markdown viewer (/md/), n8n viewer (/n8n/), removed page, style, fonts
+scripts/validate.sh   artefact rule checks: sh scripts/validate.sh -d DIR [-r retired.json] [slug ...]
+scripts/catalog.sh    builds catalog.json for the gallery: sh scripts/catalog.sh DIR
+scripts/artechive     CLI over the intake REST API (submit, status, list, get, delete, rules)
+.llms/skills/         the artefact-intake skill agents follow to submit
+.claude/skills/       pointer so Claude Code finds that skill; keep its description in step
+sync/sync.sh          artechive-sync: pulls voyagr, validates, publishes atomically
+intake/               artechive-intake (TypeScript, Node 22): MCP + REST, lint, model review, commits
+intake/policy.json    lint rule levels: error | warn | off
+deploy/               production compose, Dockerfiles, nginx config, .env.example
+compose.dev.yaml      local preview serving examples/
+examples/             sample artefacts for local runs and CI
+docs/                 artefact rules (served to agents) and deployment notes
+```
+
+## How it runs
+
+Three containers, defined here in `deploy/compose.yaml` and referenced from space-needle (the-loft):
+
+- **artechive**: nginx with `site/` baked in. It serves `/a/<slug>/` and `catalog.json` from the volume that artechive-sync publishes. A retired slug answers 410 with `site/gone.html`. A folder with `index.md` redirects to `/md/`, and one with `workflow.json` to `/n8n/`.
+- **artechive-sync**: every 5 minutes it fetches voyagr's `main`. A new commit is checked with `validate.sh`, gets a `catalog.json`, and is swapped in by renaming a symlink. A commit that fails validation is never published, and the last good one stays live. It also refuses to replace live artefacts with an empty tree unless `ALLOW_EMPTY=1`.
+- **artechive-intake**: the MCP (`/mcp`) and REST (`/api/*`) service agents submit through. Each submission runs validate.sh, then lint (`intake/src/lint.ts`, levels from `policy.json`), then the model review (`intake/src/review.ts`, an OpenAI-compatible endpoint, llama-swap on helarctos), one at a time. A pass is committed to voyagr by the bot with the submitter as author, and the commit message records every check's result.
+
+Deploying the service is manual: check out a release tag on space-needle and `docker compose -f deploy/compose.yaml up -d --build`. Artefacts deploy themselves through artechive-sync. See [docs/deploy.md](docs/deploy.md).
+
+## Conventions
+
+- Containers follow the-loft's baseline: uid 1003, read-only root, `cap_drop: ALL`, no-new-privileges, tmpfs `/tmp`, rotated logs, no host ports (Caddy reaches nginx over `loft-proxy`). Pin images to exact tags.
+- Shell scripts are POSIX `sh` with jq, since they run in Alpine containers. Use `set -o pipefail` wherever a pipe's failure matters.
+- The CI runner (helarctos) has no Docker. Check configs inside pinned images as job containers, never by building images in CI.
+
+## Adding a lint rule
+
+Lint is where quality rules go. Each rule has a level in `intake/policy.json`: `error` (rejects, can't be forced), `warn` (blocks unless forced) or `off`.
+
+- **HTML rules from html-validate** need no code. Turn one on or off under `htmlValidate.rules` ([rule list](https://html-validate.org/rules/)). Every html-validate finding reports at the `html-valid` level.
+- **New rules** go in `intake/src/lint.ts`: call `r.add('rule-name', file, line, message)` from the right place (the JS AST visitor, the HTML, CSS, Markdown or n8n pass), give it a level in `policy.json`, and add a case to `intake/test/lint.test.ts`. Write the message so an agent can act on it: what's wrong and what to do instead.
+- Check the examples still lint clean (`npm test` does), and list the rule in `docs/artefact-rules.md` so agents know about it before they submit.
+
+## Commands
+
+```sh
+sh scripts/validate.sh -d examples                 # check the example artefacts
+docker compose -f compose.dev.yaml up --build      # preview on http://127.0.0.1:8080
+cd intake && npm ci && npm test                    # intake tests (need jq; fake Forgejo and model)
+npm run build && npm run smoke                     # check the bundled server
+REVIEW_API_KEY=... node tools/try-review.ts ../examples/fiddle   # lint + real model review, no commit
+node test/cli.harness.ts 3998                      # intake + fake Forgejo on :3998, for trying scripts/artechive
+```
+
+Node's type stripping runs the TypeScript directly, so use only erasable syntax: no enums, no constructor parameter properties.
+
+With rootless podman, use `podman compose -f compose.dev.yaml up --build`.

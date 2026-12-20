@@ -1,0 +1,45 @@
+{
+  "$comment": "Lint policy for artechive-intake. Each rule is error (rejects; can't be forced), warn (blocks unless forced) or off. The model review can add findings but never lower these.",
+  "rules": {
+    "no-external-resource": "error",
+    "no-external-network": "error",
+    "no-external-css": "error",
+    "no-remote-form": "error",
+    "no-eval": "error",
+    "no-service-worker": "error",
+    "no-document-write": "warn",
+    "no-cookies": "warn",
+    "no-storage-clear": "warn",
+    "no-local-storage": "off",
+    "no-indexeddb": "off",
+    "js-parse-error": "warn",
+    "md-raw-html": "warn",
+    "html-valid": "warn",
+    "n8n-exec-command": "error",
+    "n8n-ssh": "error",
+    "n8n-code-system": "error",
+    "n8n-http-host": "warn",
+    "n8n-webhook-no-auth": "warn",
+    "n8n-sensitive-credential": "warn"
+  },
+  "n8n": {
+    "$comment": "Hosts HTTP Request nodes may call without a warning (* matches one or more labels), and credential types (regular expressions) that warn.",
+    "allowedHosts": ["loft.hsimah.com", "*.loft.hsimah.com", "helarctos", "space-needle", "localhost"],
+    "sensitiveCredentials": ["^ssh", "^aws", "^google", "^gmail", "^microsoft", "^github", "^gitlab", "^gitea", "^forgejo", "OAuth2", "^postgres", "^mySql", "^mongoDb", "^redis", "^stripe", "^paypal", "^smtp", "^imap"]
+  },
+  "htmlValidate": {
+    "extends": ["html-validate:standard"],
+    "rules": {
+      "no-inline-style": "off",
+      "require-sri": "off",
+      "no-trailing-whitespace": "off",
+      "void-style": "off",
+      "attribute-boolean-style": "off",
+      "attribute-empty-style": "off",
+      "no-redundant-role": "off",
+      "long-title": "off",
+      "prefer-native-element": "off",
+      "no-implicit-button-type": "off"
+    }
+  }
+}

@@ -1,0 +1,161 @@
+// MCP tools. A fresh server per request (stateless streamable HTTP), bound to
+// the caller that request authenticated as.
+
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod';
+import { UserError, type Caller, type IntakeService } from './service.ts';
+import type { Submission } from './db.ts';
+
+type ToolResult = { content: Array<{ type: 'text'; text: string }>; isError?: boolean };
+
+function ok(value: unknown): ToolResult {
+  return { content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }] };
+}
+
+async function guard(fn: () => Promise<unknown>): Promise<ToolResult> {
+  try {
+    return ok(await fn());
+  } catch (e) {
+    const msg = e instanceof UserError ? e.message : `internal error: ${e instanceof Error ? e.message : String(e)}`;
+    return { content: [{ type: 'text', text: msg }], isError: true };
+  }
+}
+
+/** What an agent sees of a submission. */
+export function publicSubmission(s: Submission) {
+  return {
+    id: s.id,
+    status: s.status,
+    action: s.action,
+    slug: s.slug,
+    verdict: s.verdict,
+    findings: s.findings,
+    message: s.message,
+    review_model: s.review_model,
+    forced_reason: s.forced_reason,
+    commit: s.commit_url,
+    submitted_by: s.submitted_by,
+    created_at: s.created_at,
+    updated_at: s.updated_at,
+  };
+}
+
+const fileSchema = z.object({
+  path: z.string().describe('Path inside the artefact folder, e.g. "index.html" or "img/logo.png"'),
+  content: z.string().describe('File content: text as-is, binary files base64-encoded'),
+  encoding: z.enum(['utf8', 'base64']).optional().describe('"base64" for binary files; default "utf8"'),
+});
+
+const metaSchema = z.object({
+  title: z.string().describe('Short human name, sentence case'),
+  description: z.string().describe('One or two sentences: what it does and when you would use it'),
+  tags: z.array(z.string()).optional().describe('Lowercase kebab-case tags, e.g. ["video", "tool"]'),
+  made_with: z.string().optional().describe('Agent or model that made it, e.g. "Claude"'),
+  prompt: z.string().optional().describe('The original ask in a sentence or two, without personal details'),
+});
+
+export function buildMcpServer(service: IntakeService, caller: Caller): McpServer {
+  const server = new McpServer(
+    { name: 'artechive', version: '0.1.0' },
+    {
+      instructions:
+        'Artechive keeps small self-contained web pages (HTML/CSS/JS) and Markdown documents that agents make, at https://artefacts.loft.hsimah.com. ' +
+        'Read get_rules before making or submitting an artefact. submit_artefact is asynchronous: poll get_submission every 15-30 seconds until the status is committed, unchanged, blocked, rejected or error. ' +
+        'Only pass force when the user, having seen the warnings, insists; never force on your own judgement.',
+    },
+  );
+
+  server.registerTool(
+    'get_rules',
+    {
+      title: 'Artefact rules',
+      description: 'The rules every artefact must follow (layout, no outside network, artefact.json). Read before building or submitting.',
+      annotations: { readOnlyHint: true },
+    },
+    () => guard(() => service.rules()),
+  );
+
+  server.registerTool(
+    'submit_artefact',
+    {
+      title: 'Submit an artefact',
+      description:
+        'Submit a new artefact, or a replacement for an existing one (clobber_slug: true, sending every file). ' +
+        'The service runs the rule checks, a lint pass and a model review, then commits to the artefacts repo with you as author. ' +
+        'Returns a submission id at once; poll get_submission for the result. ' +
+        'Outcomes: committed (live within about 5 minutes); unchanged (identical to what is published; nothing to do); rejected (errors: fix and resubmit, cannot be forced); ' +
+        'blocked (warnings: fix and resubmit, or resubmit with force only if the user insists after seeing them); error.',
+      inputSchema: {
+        slug: z.string().describe('Permanent URL name, lowercase kebab-case, e.g. "mirror-teleprompter". Never reuse or rename.'),
+        kind: z
+          .enum(['html', 'md', 'n8n'])
+          .describe('"html" needs index.html; "md" needs index.md (opens in the Markdown viewer); "n8n" needs workflow.json, an n8n export (archived, never run)'),
+        meta: metaSchema.describe('Becomes artefact.json; do not send artefact.json as a file'),
+        files: z.array(fileSchema).describe('Every file of the artefact'),
+        clobber_slug: z.boolean().optional().describe('true to replace the existing artefact with this slug; its whole folder is overwritten'),
+        force: z
+          .object({ reason: z.string().describe("The user's reason for overriding the warnings, in their words") })
+          .optional()
+          .describe('Override warnings (never errors). Only when the user insists after seeing the warnings.'),
+      },
+    },
+    (args) => guard(async () => publicSubmission(await service.submit(caller, args))),
+  );
+
+  server.registerTool(
+    'get_submission',
+    {
+      title: 'Submission status',
+      description: 'Status, verdict and findings of a submission or deletion.',
+      inputSchema: { id: z.string().describe('Submission id from submit_artefact or delete_artefact') },
+      annotations: { readOnlyHint: true },
+    },
+    ({ id }) => guard(async () => publicSubmission(service.getSubmission(id))),
+  );
+
+  server.registerTool(
+    'list_artefacts',
+    {
+      title: 'List artefacts',
+      description: 'Published artefacts, newest first. Filter by text (slug, title, description, tags) or kind.',
+      inputSchema: {
+        query: z.string().optional().describe('Text to search for'),
+        kind: z.enum(['html', 'md', 'n8n']).optional(),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    ({ query, kind }) => guard(() => service.list(query, kind)),
+  );
+
+  server.registerTool(
+    'get_artefact',
+    {
+      title: 'Get an artefact',
+      description: 'An artefact\'s metadata and files as committed, e.g. to change it and resubmit with clobber_slug: true. vendor/ files are listed without content unless include_vendor is set.',
+      inputSchema: {
+        slug: z.string(),
+        include_vendor: z.boolean().optional(),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    ({ slug, include_vendor }) => guard(() => service.get(slug, include_vendor)),
+  );
+
+  server.registerTool(
+    'delete_artefact',
+    {
+      title: 'Delete an artefact',
+      description:
+        'Remove an artefact and retire its slug for good: the slug can never be reused and its URL answers "removed". ' +
+        'Only when the user asks. Undo is a git revert by a maintainer.',
+      inputSchema: {
+        slug: z.string(),
+        reason: z.string().describe('Why it is being removed; shown on the removed page and kept in retired.json'),
+      },
+      annotations: { destructiveHint: true },
+    },
+    ({ slug, reason }) => guard(async () => publicSubmission(await service.delete(caller, slug, reason))),
+  );
+
+  return server;
+}

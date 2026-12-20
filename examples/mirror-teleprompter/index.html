@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirror teleprompter</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--bar:#161616;--line:#333;--acc:#8cc66b}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;background:var(--bar);border-bottom:1px solid var(--line)}
+.bar label{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.bar input[type=range]{width:110px}
+button{font:600 14px system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:#222;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#000}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+textarea{flex:1;margin:0;padding:24px;border:0;resize:none;background:#0b0b0b;color:var(--ink);font:20px/1.5 system-ui,sans-serif}
+#stage{flex:1;overflow:hidden;position:relative}
+#text{padding:40vh 6vw 80vh;white-space:pre-wrap;font-weight:600;line-height:1.35;will-change:transform}
+#stage::after{content:"";position:absolute;inset:38vh 0 auto;height:3px;background:var(--acc);opacity:.35;pointer-events:none}
+.hidden{display:none!important}
+.hint{margin-inline-start:auto;font-size:13px;color:#999}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="mode" type="button">Prompt</button>
+  <button id="flipX" type="button" aria-pressed="true" title="Flip left-right, for reading in a mirror">Mirror ↔</button>
+  <button id="flipY" type="button" aria-pressed="false" title="Flip upside-down, for beam-splitter rigs">Flip ↕</button>
+  <label>Size <input id="size" type="range" min="24" max="120" value="56"></label>
+  <label>Speed <input id="speed" type="range" min="0" max="200" value="40"></label>
+  <button id="play" type="button" class="hidden">Play</button>
+  <button id="top" type="button" class="hidden">Top</button>
+  <button id="full" type="button">Full screen</button>
+  <span class="hint">Space play/pause · ↑↓ nudge · Esc edit</span>
+</div>
+<textarea id="script" aria-label="Script" spellcheck="true">Paste or type your script here.
+
+Press Prompt (or Ctrl+Enter) to show it large and mirrored, then Space to start scrolling.
+
+Point the laptop at a mirror behind the camera and read the reflection: your face keeps its own lighting and the text reads the right way round.</textarea>
+<div id="stage" class="hidden"><div id="text"></div></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('teleprompter:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('teleprompter:' + k, JSON.stringify(v)); } catch {} },
+  };
+
+  const s = { text: store.get('text', null), size: store.get('size', 56), speed: store.get('speed', 40),
+              flipX: store.get('flipX', true), flipY: store.get('flipY', false) };
+  if (s.text !== null) $('script').value = s.text;
+  $('size').value = s.size; $('speed').value = s.speed;
+
+  let prompting = false, playing = false, offset = 0, last = 0;
+
+  function apply() {
+    const t = $('text');
+    t.style.fontSize = s.size + 'px';
+    t.style.transform = `translateY(${-offset}px)`;
+    // Flip the whole viewport, not the text, so scrolling direction flips with it.
+    $('stage').style.transform = `scale(${s.flipX ? -1 : 1}, ${s.flipY ? -1 : 1})`;
+    $('flipX').setAttribute('aria-pressed', s.flipX);
+    $('flipY').setAttribute('aria-pressed', s.flipY);
+    $('play').textContent = playing ? 'Pause' : 'Play';
+  }
+
+  function setMode(on) {
+    prompting = on;
+    playing = false;
+    $('script').classList.toggle('hidden', on);
+    $('stage').classList.toggle('hidden', !on);
+    $('play').classList.toggle('hidden', !on);
+    $('top').classList.toggle('hidden', !on);
+    $('mode').textContent = on ? 'Edit' : 'Prompt';
+    if (on) { $('text').textContent = $('script').value; offset = 0; }
+    apply();
+    (on ? $('play') : $('script')).focus();
+  }
+
+  function tick(now) {
+    if (playing) {
+      const dt = last ? (now - last) / 1000 : 0;
+      const max = Math.max(0, $('text').scrollHeight - $('stage').clientHeight * 0.4);
+      offset = Math.min(max, offset + s.speed * dt);
+      if (offset >= max) playing = false;
+      apply();
+    }
+    last = now;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  $('script').addEventListener('input', e => store.set('text', e.target.value));
+  $('mode').addEventListener('click', () => setMode(!prompting));
+  $('play').addEventListener('click', () => { playing = !playing; apply(); });
+  $('top').addEventListener('click', () => { offset = 0; playing = false; apply(); });
+  $('flipX').addEventListener('click', () => { s.flipX = !s.flipX; store.set('flipX', s.flipX); apply(); });
+  $('flipY').addEventListener('click', () => { s.flipY = !s.flipY; store.set('flipY', s.flipY); apply(); });
+  $('size').addEventListener('input', e => { s.size = +e.target.value; store.set('size', s.size); apply(); });
+  $('speed').addEventListener('input', e => { s.speed = +e.target.value; store.set('speed', s.speed); });
+  $('full').addEventListener('click', () => {
+    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!prompting) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); setMode(true); }
+      return;
+    }
+    if (e.key === ' ') { e.preventDefault(); playing = !playing; apply(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); offset += s.size; apply(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); offset = Math.max(0, offset - s.size); apply(); }
+    else if (e.key === 'Escape' && !document.fullscreenElement) setMode(false);
+  });
+
+  apply();
+}
+</script>
+</body>
+</html>

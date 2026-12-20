@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artechive hosting plan</title>
+<meta name="claude:search" content="The design of artechive, a self-hosted archive for small web pages, Markdown documents and n8n workflows made by AI agents. Agents submit through an MCP service that runs rule checks, a linter and a local model review, then commits to a git repo that a sync container publishes to nginx. Flow and state diagrams, container layout, decisions, commit records and build status, with pixel-art artichoke branding.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf7ea,#0f1912);--ink:light-dark(#16261b,#efe6c8);--soft:light-dark(#4a5a4e,#b9b39b);
+--panel:light-dark(#f1e8cc,#18271c);--line:light-dark(#d9cda6,#2c4232);
+--deep:#1f3b2a;--parch:#f4e6bf;--leaf:#8cc66b;--acc:light-dark(#2f6b3f,#8cc66b);--bark:light-dark(#7a4a2a,#d79a6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Inter,system-ui,sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px;margin-top:1.4em}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--acc)}
+code{font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+pre code{overflow-wrap:normal}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.alt{background:var(--panel)}
+.alt pre{background:var(--bg)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--deep);color:var(--parch)}
+.hero .top{display:flex;gap:20px;align-items:center;margin-bottom:8px}
+.hero .mark{width:64px;flex:none}
+.hero .mark svg{width:100%;height:auto;display:block}
+.hero p.lede{font-size:18px;color:#e4d7ae;max-width:66ch}
+.hero a{color:var(--leaf)}
+figure{margin:0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--soft);margin-top:10px;max-width:80ch}
+.hero figcaption{color:#c9bd95}
+.diagram{overflow-x:auto}
+.diagram svg{min-width:680px}
+nav.scroll{display:flex;gap:6px 18px;white-space:nowrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px;background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);padding:8px 0}
+nav.scroll a:hover{color:var(--acc)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+.grid{display:grid;gap:clamp(20px,3vw,40px);grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+.decs{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:20px}
+.dec{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.dec b{display:block;font-family:"Pixelify Sans",Inter,sans-serif;font-size:19px;font-weight:500;margin-bottom:4px}
+.dec .pick{color:var(--acc);font-weight:600}
+.dec p{margin:6px 0 0;font-size:15px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;margin-top:16px;font-size:15px}
+th,td{text-align:start;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--soft);font-size:14px}
+td:first-child{font-weight:600}
+td.e{color:var(--bark)}
+.kinds{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:16px}
+.kind{border-top:4px solid var(--acc);background:var(--bg);padding:14px 16px;border-radius:0 0 6px 6px;font-size:15px}
+.kind b{display:block;font-family:"Pixelify Sans",Inter,sans-serif;font-size:19px;font-weight:500}
+.kind code{font-size:13px}
+.tools{list-style:none;padding:0;margin:0}
+.tools li{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tools li code{color:var(--acc);font-size:14px}
+.codehead{display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px;font-size:14px;color:var(--soft)}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.phase{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;list-style:none;padding:0;margin:18px 0 0}
+.phase li{border-top:4px solid var(--acc);background:var(--bg);padding:12px 14px;border-radius:0 0 6px 6px;font-size:15px}
+.phase li.todo{border-top-color:var(--bark)}
+.phase li.later{border-top-color:var(--line);color:var(--soft)}
+.phase li b{display:block;font-size:16px;color:var(--ink)}
+.phase li code{font-size:13px}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:400;color:var(--soft)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <div class="top"><div class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 22" shape-rendering="crispEdges" role="img" aria-label="Artechive logo">
+  <title>Artechive</title>
+  <path fill="#7a4a2a" d="M8 0h4v1h-4zM3 2h3v1h-3zM14 2h3v1h-3z"/>
+  <path fill="#f4e6bf" d="M8 1h3v1h-3zM8 2h3v1h-3zM3 3h2v1h-2zM8 3h3v1h-3zM14 3h2v1h-2zM3 4h2v1h-2zM8 4h3v1h-3zM14 4h2v1h-2zM3 5h2v1h-2zM8 5h3v1h-3zM14 5h2v1h-2zM4 6h1v1h-1zM8 6h3v1h-3zM14 6h1v1h-1zM9 7h1v1h-1z"/>
+  <path fill="#d4b97a" d="M11 1h1v1h-1zM11 2h1v1h-1zM5 3h1v1h-1zM11 3h1v1h-1zM16 3h1v1h-1zM5 4h1v1h-1zM11 4h1v1h-1zM16 4h1v1h-1zM5 5h1v1h-1zM11 5h1v1h-1zM16 5h1v1h-1zM5 6h1v1h-1zM11 6h1v1h-1zM15 6h1v1h-1zM10 7h1v1h-1z"/>
+  <path fill="#0e1f15" d="M2 5h1v1h-1zM6 5h1v1h-1zM13 5h1v1h-1zM17 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM6 6h2v1h-2zM12 6h2v1h-2zM16 6h1v1h-1zM18 6h1v1h-1zM1 7h1v1h-1zM4 7h2v1h-2zM8 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM18 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM9 8h2v1h-2zM14 8h1v1h-1zM19 8h1v1h-1zM0 9h1v1h-1zM5 9h1v1h-1zM14 9h1v1h-1zM19 9h1v1h-1zM0 10h1v1h-1zM4 10h1v1h-1zM15 10h1v1h-1zM19 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM7 11h1v1h-1zM12 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM1 12h1v1h-1zM3 12h1v1h-1zM8 12h1v1h-1zM11 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM2 13h1v1h-1zM9 13h2v1h-2zM17 13h1v1h-1zM2 14h1v1h-1zM5 14h1v1h-1zM14 14h1v1h-1zM17 14h1v1h-1zM3 15h1v1h-1zM6 15h1v1h-1zM13 15h1v1h-1zM16 15h1v1h-1zM4 16h2v1h-2zM14 16h2v1h-2zM6 17h8v1h-8zM9 18h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM10 20h1v1h-1zM10 21h1v1h-1zM12 21h1v1h-1z"/>
+  <path fill="#8cc66b" d="M2 6h1v1h-1zM17 6h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM13 7h1v1h-1zM16 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM11 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM2 9h1v1h-1zM7 9h1v1h-1zM9 9h2v1h-2zM12 9h1v1h-1zM17 9h1v1h-1zM8 10h1v1h-1zM11 10h1v1h-1zM4 11h1v1h-1zM9 11h2v1h-2zM15 11h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM12 12h1v1h-1zM14 12h1v1h-1zM6 13h1v1h-1zM8 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM7 14h1v1h-1zM12 14h1v1h-1z"/>
+  <path fill="#c8e89a" d="M2 7h1v1h-1zM17 7h1v1h-1zM2 8h1v1h-1zM7 8h1v1h-1zM12 8h1v1h-1zM17 8h1v1h-1zM8 9h1v1h-1zM11 9h1v1h-1zM9 10h2v1h-2zM6 12h1v1h-1zM13 12h1v1h-1zM7 13h1v1h-1zM12 13h1v1h-1z"/>
+  <path fill="#4f9a52" d="M7 7h1v1h-1zM12 7h1v1h-1zM4 8h1v1h-1zM15 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM6 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM7 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM17 10h1v1h-1zM5 11h1v1h-1zM8 11h1v1h-1zM11 11h1v1h-1zM14 11h1v1h-1zM4 12h1v1h-1zM9 12h2v1h-2zM15 12h1v1h-1zM4 13h1v1h-1zM15 13h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM7 15h1v1h-1zM12 15h1v1h-1zM10 18h1v1h-1zM10 19h1v1h-1zM11 20h1v1h-1zM11 21h1v1h-1z"/>
+  <path fill="#2f6b3f" d="M4 9h1v1h-1zM15 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM6 10h1v1h-1zM13 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM2 11h1v1h-1zM6 11h1v1h-1zM13 11h1v1h-1zM17 11h1v1h-1zM2 12h1v1h-1zM17 12h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM3 14h2v1h-2zM9 14h2v1h-2zM15 14h2v1h-2zM4 15h2v1h-2zM8 15h1v1h-1zM11 15h1v1h-1zM14 15h2v1h-2zM6 16h2v1h-2zM12 16h2v1h-2z"/>
+  <path fill="#7b4a8c" d="M9 15h2v1h-2zM8 16h4v1h-4z"/>
+</svg></div><div>
+  <h1>Artechive: agents submit, the service checks, git keeps, nginx serves</h1></div></div>
+  <p class="lede">An agent hands a page, document or n8n workflow to the intake service. Intake runs the rule checks, a linter and a local model review, then commits the artefact to the voyagr repo with you as the author. A sync container publishes voyagr to nginx at <a href="https://artefacts.loft.hsimah.com">artefacts.loft.hsimah.com</a>. Nothing runs server-side for an artefact, and every URL is permanent.</p>
+  <figure class="diagram">
+   <svg viewBox="0 0 1000 430" role="img" aria-label="Data flow: an agent submits to artechive-intake, which runs validate.sh, lint and a model review on helarctos, then commits to voyagr main. artechive-sync fetches voyagr every five minutes and swaps a release into nginx, which serves the browser through Caddy.">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <g font-family="Inter,sans-serif" fill="none" stroke="currentColor" stroke-width="1.5">
+     <rect x="20" y="30" width="200" height="100" rx="6"/>
+     <rect x="320" y="18" width="280" height="214" rx="8" stroke="#8cc66b" stroke-width="2.5"/>
+     <rect x="340" y="84" width="240" height="38" rx="4"/>
+     <rect x="340" y="132" width="240" height="38" rx="4"/>
+     <rect x="340" y="180" width="240" height="38" rx="4"/>
+     <rect x="740" y="30" width="240" height="100" rx="6"/>
+     <rect x="20" y="170" width="200" height="60" rx="6" stroke-dasharray="5 4"/>
+     <rect x="740" y="310" width="240" height="100" rx="6"/>
+     <rect x="320" y="310" width="280" height="100" rx="6"/>
+     <rect x="20" y="310" width="200" height="100" rx="6"/>
+     <line x1="222" y1="80" x2="316" y2="80" marker-end="url(#ah)"/>
+     <line x1="602" y1="80" x2="736" y2="80" marker-end="url(#ah)"/>
+     <line x1="338" y1="199" x2="224" y2="199" marker-end="url(#ah)" marker-start="url(#ah)"/>
+     <line x1="860" y1="132" x2="860" y2="306" marker-end="url(#ah)"/>
+     <line x1="738" y1="360" x2="604" y2="360" marker-end="url(#ah)"/>
+     <line x1="318" y1="360" x2="224" y2="360" marker-end="url(#ah)"/>
+    </g>
+    <g font-family="Inter,sans-serif" fill="currentColor" text-anchor="middle">
+     <text x="120" y="74" font-size="17" font-weight="600">Agent</text>
+     <text x="120" y="98" font-size="13">Claude Code · pi · CLI</text>
+     <text x="460" y="48" font-size="17" font-weight="600" fill="#8cc66b">artechive-intake</text>
+     <text x="460" y="70" font-size="12">/mcp · /api · one at a time</text>
+     <text x="460" y="108" font-size="13">validate.sh: the rules</text>
+     <text x="460" y="156" font-size="13">lint: policy.json</text>
+     <text x="460" y="204" font-size="13">model review</text>
+     <text x="860" y="74" font-size="17" font-weight="600">voyagr main</text>
+     <text x="860" y="98" font-size="13">artefacts/&lt;slug&gt;/ · retired.json</text>
+     <text x="120" y="196" font-size="14" font-weight="600">helarctos llama-swap</text>
+     <text x="120" y="216" font-size="12">gpt-oss-120b</text>
+     <text x="860" y="354" font-size="17" font-weight="600">artechive-sync</text>
+     <text x="860" y="378" font-size="13">validate · catalog · swap</text>
+     <text x="460" y="354" font-size="17" font-weight="600">artechive (nginx)</text>
+     <text x="460" y="378" font-size="13">site + /a/&lt;slug&gt;/ · 410 if retired</text>
+     <text x="120" y="354" font-size="17" font-weight="600">Browser</text>
+     <text x="120" y="378" font-size="13">artefacts.loft.hsimah.com</text>
+     <text x="269" y="70" font-size="12">submit</text>
+     <text x="669" y="70" font-size="12">commit as you</text>
+     <text x="281" y="190" font-size="12">review</text>
+     <text x="870" y="222" font-size="12" text-anchor="start">fetch every</text>
+     <text x="870" y="238" font-size="12" text-anchor="start">5 minutes</text>
+     <text x="671" y="350" font-size="12">atomic swap</text>
+     <text x="271" y="350" font-size="12">via Caddy</text>
+    </g>
+   </svg>
+   <figcaption>The green box is the only new logic. The sync runs validate.sh again before it publishes, so a bad commit to voyagr never goes live, even one made by hand.</figcaption>
+  </figure>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#decisions">Decisions</a><a href="#lifecycle">Submissions</a><a href="#checks">Checks</a><a href="#kinds">Artefacts</a><a href="#agents">For agents</a><a href="#containers">Containers</a><a href="#status">Status</a>
+</nav>
+
+<section class="band" id="decisions">
+ <div class="wrap">
+  <h2>Nine decisions shape the rest</h2>
+  <p>Each one is the simplest thing that works for two engineers who trust each other, with room to tighten later.</p>
+  <div class="decs" id="decs"></div>
+ </div>
+</section>
+
+<section class="band alt" id="lifecycle">
+ <div class="wrap">
+  <h2>A submission settles in one of five outcomes</h2>
+  <p><code>submit_artefact</code> returns an id straight away. The agent polls <code>get_submission</code> until it settles. Reviews queue one at a time, and a review can take a few minutes while the model loads.</p>
+  <figure class="diagram">
+   <svg viewBox="0 0 1000 290" role="img" aria-label="Submission states: queued, checking, reviewing, committing, committed. Errors in checks lead to rejected, warnings lead to blocked, which can be resubmitted with force and a reason, and a submission identical to what is live ends unchanged.">
+    <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <g font-family="Inter,sans-serif" fill="none" stroke="currentColor" stroke-width="1.5">
+     <rect x="20" y="40" width="150" height="50" rx="6"/>
+     <rect x="215" y="40" width="150" height="50" rx="6"/>
+     <rect x="410" y="40" width="150" height="50" rx="6"/>
+     <rect x="605" y="40" width="150" height="50" rx="6"/>
+     <rect x="800" y="40" width="180" height="50" rx="6" stroke="var(--acc)" stroke-width="2.5"/>
+     <rect x="215" y="190" width="150" height="50" rx="6" stroke="var(--bark)" stroke-width="2"/>
+     <rect x="410" y="190" width="150" height="50" rx="6" stroke="var(--bark)" stroke-width="2" stroke-dasharray="6 4"/>
+     <rect x="605" y="190" width="150" height="50" rx="6"/>
+     <line x1="172" y1="65" x2="211" y2="65" marker-end="url(#ah3)"/>
+     <line x1="367" y1="65" x2="406" y2="65" marker-end="url(#ah3)"/>
+     <line x1="562" y1="65" x2="601" y2="65" marker-end="url(#ah3)"/>
+     <line x1="757" y1="65" x2="796" y2="65" marker-end="url(#ah3)"/>
+     <line x1="290" y1="92" x2="290" y2="186" marker-end="url(#ah3)"/>
+     <line x1="455" y1="92" x2="340" y2="186" marker-end="url(#ah3)"/>
+     <line x1="505" y1="92" x2="505" y2="186" marker-end="url(#ah3)"/>
+     <line x1="680" y1="92" x2="680" y2="186" marker-end="url(#ah3)"/>
+     <path d="M435 242 C 380 285, 120 285, 95 94" marker-end="url(#ah3)" stroke="var(--bark)" stroke-dasharray="6 4"/>
+    </g>
+    <g font-family="Inter,sans-serif" fill="currentColor" text-anchor="middle" font-size="14">
+     <text x="95" y="70" font-weight="600">queued</text>
+     <text x="290" y="64" font-weight="600">checking</text>
+     <text x="290" y="81" font-size="11">validate.sh · lint</text>
+     <text x="485" y="64" font-weight="600">reviewing</text>
+     <text x="485" y="81" font-size="11">model</text>
+     <text x="680" y="70" font-weight="600">committing</text>
+     <text x="890" y="64" font-weight="600" fill="var(--acc)">committed</text>
+     <text x="890" y="81" font-size="11">live in ~5 min</text>
+     <text x="290" y="214" font-weight="600" fill="var(--bark)">rejected</text>
+     <text x="290" y="231" font-size="11">can't be forced</text>
+     <text x="485" y="214" font-weight="600" fill="var(--bark)">blocked</text>
+     <text x="485" y="231" font-size="11">warnings</text>
+     <text x="680" y="214" font-weight="600">unchanged</text>
+     <text x="680" y="231" font-size="11">same as live</text>
+     <text x="282" y="140" font-size="12" text-anchor="end">errors</text>
+     <text x="513" y="140" font-size="12" text-anchor="start">warnings</text>
+     <text x="688" y="140" font-size="12" text-anchor="start">no diff</text>
+     <text x="250" y="280" font-size="12" fill="var(--bark)">resubmit with force: {reason}, only if the user insists</text>
+    </g>
+   </svg>
+   <figcaption>Any failure on the service's side (Forgejo or the model unreachable, or two bad model answers from both models) ends in <b>error</b> and commits nothing. A forced submission records the user's reason and every overridden warning in the commit.</figcaption>
+  </figure>
+  <div class="grid" style="margin-top:28px">
+   <div>
+    <h3 style="margin-top:0">The commit message is the permanent record</h3>
+    <p>Submission history in SQLite is pruned after 180 days. The commit keeps who submitted it, what each check said and which model reviewed it, for as long as the repo lasts.</p>
+   </div>
+   <div>
+    <div class="codehead"><span>A forced commit (sample)</span><button type="button" data-copy="msg">Copy</button></div>
+<pre id="msg"><code>Add notes-board: Notes board
+
+A sticky-note board for the fridge tablet.
+
+Submission: sub_3f9a1c2b7d10
+Submitted-by: hsimah
+Validate: pass (0 error(s), 0 warning(s))
+Lint: warn (1)
+Review: warn, forced by hsimah
+Review-model: gpt-oss-120b
+
+Force reason:
+  It only stores its own notes; the cookie is a
+  view preference.
+
+Overridden findings:
+- [lint no-cookies] index.html:42 cookies are shared
+  by every artefact on this origin</code></pre>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="checks">
+ <div class="wrap">
+  <h2>Three layers of checks, cheapest first</h2>
+  <p>Each layer stops the run on an error, so the slow model review only sees artefacts that already pass the rules. The model can add findings but can never lower what validate or lint found.</p>
+  <table class="stack">
+   <thead><tr><th>Layer</th><th>Where</th><th>Catches</th><th>Outcome</th></tr></thead>
+   <tbody id="checks-rows"></tbody>
+  </table>
+  <p style="margin-top:16px">Quality rules grow in <code>intake/policy.json</code>. A level change needs no code. A new rule is one call in <code>lint.ts</code> plus a test, and html-validate's rules can be switched on by name.</p>
+ </div>
+</section>
+
+<section class="band alt" id="kinds">
+ <div class="wrap">
+  <h2>An artefact is one folder with one entry file</h2>
+  <p>The folder lives at <code>voyagr/artefacts/&lt;slug&gt;/</code>, and the slug is its URL forever. Deleting it retires the slug: <code>retired.json</code> keeps who removed it and why, and the old URL answers 410 with that reason. Undoing a delete is a git revert.</p>
+  <div class="kinds" id="kinds-list"></div>
+  <h3>Every artefact</h3>
+  <ul class="tools" id="rules"></ul>
+ </div>
+</section>
+
+<section class="band" id="agents">
+ <div class="wrap grid">
+  <div>
+   <h2>Agents use six tools</h2>
+   <p>MCP over streamable HTTP at <code>/mcp</code>, mirrored as REST under <code>/api</code>. Each person signs in with their own Forgejo token, scoped <code>read:user</code>, and only people with write access to voyagr can submit. The <code>artefact-intake</code> skill walks agents through it.</p>
+   <ul class="tools" id="tools"></ul>
+  </div>
+  <div>
+   <div class="codehead"><span>Claude Code</span><button type="button" data-copy="mcp">Copy</button></div>
+<pre id="mcp"><code>claude mcp add --transport http artechive \
+  https://artefacts.loft.hsimah.com/mcp \
+  --header "Authorization: Bearer &lt;forgejo token&gt;"</code></pre>
+   <div class="codehead"><span>pi, or by hand: scripts/artechive</span><button type="button" data-copy="cli">Copy</button></div>
+<pre id="cli"><code>export ARTECHIVE_TOKEN=&lt;forgejo token&gt;
+artechive submit ./notes-board    # waits for it
+artechive submit ./notes-board --clobber-slug
+artechive get notes-board ./notes-board
+artechive delete notes-board "Replaced by the family board."</code></pre>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="containers">
+ <div class="wrap">
+  <h2>Three containers, all defined in the artechive repo</h2>
+  <p>space-needle checks out a release tag and runs <code>docker compose -f deploy/compose.yaml up -d --build</code>. Every container follows the loft baseline: uid 1003, read-only root, no capabilities, no host ports.</p>
+  <figure class="diagram">
+   <svg viewBox="0 0 1000 320" role="img" aria-label="Caddy routes /mcp and /api to artechive-intake and everything else to the artechive nginx container. Intake keeps history in SQLite, asks helarctos for reviews and commits to voyagr on kennl. artechive-sync fetches voyagr from kennl over SSH and publishes releases to nginx.">
+    <defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <g font-family="Inter,sans-serif" fill="none" stroke="currentColor" stroke-width="1.5">
+     <rect x="20" y="125" width="170" height="70" rx="6"/>
+     <rect x="240" y="10" width="520" height="300" rx="10" stroke-dasharray="4 5" opacity=".6"/>
+     <rect x="280" y="45" width="200" height="70" rx="6" stroke="var(--acc)" stroke-width="2.5"/>
+     <rect x="280" y="140" width="200" height="40" rx="4"/>
+     <rect x="280" y="220" width="200" height="70" rx="6"/>
+     <rect x="540" y="220" width="190" height="70" rx="6"/>
+     <rect x="800" y="40" width="180" height="60" rx="6" stroke-dasharray="5 4"/>
+     <rect x="800" y="200" width="180" height="90" rx="6"/>
+     <line x1="192" y1="148" x2="276" y2="85" marker-end="url(#ah4)"/>
+     <line x1="192" y1="172" x2="276" y2="250" marker-end="url(#ah4)"/>
+     <line x1="380" y1="117" x2="380" y2="136" marker-end="url(#ah4)"/>
+     <line x1="482" y1="70" x2="796" y2="70" marker-end="url(#ah4)"/>
+     <path d="M482 100 L770 100 L770 215 L796 215" marker-end="url(#ah4)"/>
+     <line x1="732" y1="270" x2="796" y2="270" marker-start="url(#ah4)"/>
+     <line x1="538" y1="255" x2="484" y2="255" marker-end="url(#ah4)"/>
+    </g>
+    <g font-family="Inter,sans-serif" fill="currentColor" text-anchor="middle" font-size="14">
+     <text x="105" y="156" font-weight="600">Caddy (mushr)</text>
+     <text x="105" y="175" font-size="12">artefacts.loft…</text>
+     <text x="252" y="32" font-size="12" text-anchor="start">space-needle · deploy/compose.yaml</text>
+     <text x="380" y="76" font-weight="600" fill="var(--acc)">artechive-intake</text>
+     <text x="380" y="96" font-size="12">node 22 · :3000</text>
+     <text x="380" y="165" font-size="12">SQLite · /opt/artechive/db</text>
+     <text x="380" y="251" font-weight="600">artechive</text>
+     <text x="380" y="271" font-size="12">nginx · :8080</text>
+     <text x="635" y="251" font-weight="600">artechive-sync</text>
+     <text x="635" y="271" font-size="12">alpine · git</text>
+     <text x="890" y="66" font-weight="600">helarctos</text>
+     <text x="890" y="85" font-size="12">llama-swap :8080</text>
+     <text x="890" y="235" font-weight="600">kennl (Forgejo)</text>
+     <text x="890" y="255" font-size="12">voyagr repo</text>
+     <text x="890" y="273" font-size="12">bot · deploy key</text>
+     <text x="240" y="144" font-size="12">/mcp /api</text>
+     <text x="226" y="225" font-size="12">/</text>
+     <text x="640" y="60" font-size="12">review</text>
+     <text x="680" y="92" font-size="12">commit (contents API)</text>
+     <text x="782" y="256" font-size="12">fetch</text>
+     <text x="511" y="245" font-size="12">publish</text>
+    </g>
+   </svg>
+   <figcaption>The sync and nginx share one volume. The sync builds each release beside the live one and renames a symlink, so a reader never sees half a release. It keeps the last three.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band" id="status">
+ <div class="wrap">
+  <h2>All five phases are built on the scaffold branch</h2>
+  <p>CI passes on kennl: shell syntax, the example artefacts, <code>nginx -t</code>, and 28 intake tests against a fake Forgejo and a fake model, plus a smoke test of the built server. voyagr is seeded with the fiddle and the teleprompter.</p>
+  <ol class="phase" id="phase"></ol>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap">Describes artechive <code>scaffold</code> at 6211b11 and voyagr <code>main</code> at 0cec414 · 20 December 2026. The page source is <code>docs/plan/index.html</code> in artechive.</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const decs=[
+ ["Repos","Two: artechive and voyagr","The service is reviewed like code. Artefacts flow into voyagr without touching it."],
+ ["Commits","Straight to voyagr main","No PR and no merge step: whoever submits takes responsibility. Checks run before the commit, and the sync checks again before it publishes."],
+ ["Identity","Your own Forgejo token","It needs only the read:user scope. Only voyagr writers may submit, and the bot commits with you as author."],
+ ["Verdicts","Errors reject, warnings block","A warning goes through only with force and the user's reason. Both are kept in the commit."],
+ ["Reviewer","gpt-oss-120b on helarctos","Household content stays on local models. The model is a line in .env and is named in every commit."],
+ ["Deletes","The slug retires for good","The folder goes, retired.json says why, and the URL answers 410 with the reason."],
+ ["Serving","Static nginx, no outside network","A CSP blocks other hosts, so pages keep working offline years from now."],
+ ["Containers","Defined in artechive","space-needle checks out a tag and runs compose by hand, until loft-ctl handles service repos."],
+ ["History","SQLite, 180 days","Status and findings for polling. The commit message is the record that lasts."]
+];
+document.getElementById('decs').innerHTML=decs.map(([k,v,w])=>`<div class="dec"><b>${k}</b><span class="pick">${esc(v)}</span><p>${esc(w)}</p></div>`).join('');
+
+const checks=[
+ ["Rule checks","scripts/validate.sh, run again by artechive-sync","Folder layout, one entry file, artefact.json, retired slugs, loading from other hosts, absolute paths, secrets, size","Errors reject. Over 1 MB warns."],
+ ["Lint","intake/src/lint.ts, levels in policy.json","eval and string timers, fetch and other network to other hosts, service workers, cookies, localStorage.clear(), invalid HTML, raw HTML in Markdown, n8n Execute Command, SSH and Code nodes reaching the host","Errors reject; warnings block. localStorage itself is allowed."],
+ ["Model review","intake/src/review.ts","Data leaving the page, imitation logins and credential forms, obfuscated code, meddling with other artefacts, harmful content, personal data, text aimed at the reviewer","Reject or warn. Reads at most ~100 KB outside vendor/."]
+];
+document.getElementById('checks-rows').innerHTML=checks.map(r=>`<tr>${r.map((c,i)=>`<td${i===3?' class="e"':''}>${esc(c)}</td>`).join('')}</tr>`).join('');
+
+const kinds=[
+ ["Page","index.html","Opens at /a/<slug>/. HTML, CSS and a little JavaScript, with libraries vendored into vendor/."],
+ ["Document","index.md","Opens in the shared Markdown viewer at /md/."],
+ ["n8n workflow","workflow.json","Archived, never imported. The /n8n/ viewer shows the graph, nodes and credentials it needs, with a Copy button. It must be inactive, with no pinned data."]
+];
+document.getElementById('kinds-list').innerHTML=kinds.map(([a,f,b])=>`<div class="kind"><b>${a}</b><code>${f}</code><p style="margin:6px 0 0">${esc(b)}</p></div>`).join('');
+
+const rules=[
+ ["Self-contained","relative paths only, no build step, no package.json or node_modules."],
+ ["No outside network","nothing loads from or talks to another host; the CSP enforces it."],
+ ["Small and clean","under about 1 MB, no symlinks, no secrets, no personal data."],
+ ["Described","the service writes artefact.json from title, description, tags, made_with and prompt, plus the date and submitter."],
+ ["Replacing one","send every file again with clobber_slug: true. The folder is replaced whole and keeps its created date."]
+];
+document.getElementById('rules').innerHTML=rules.map(([a,b])=>`<li><b>${a}:</b> ${esc(b)}</li>`).join('');
+
+const tools=[
+ ["get_rules","the artefact rules, to read before building"],
+ ["submit_artefact","slug, kind, meta, files, clobber_slug?, force?; returns an id"],
+ ["get_submission","status, verdict, findings and the commit link"],
+ ["list_artefacts","search what's published, by text or kind"],
+ ["get_artefact","metadata and files, to edit and resubmit"],
+ ["delete_artefact","slug and reason; retires the slug"]
+];
+document.getElementById('tools').innerHTML=tools.map(([a,b])=>`<li><code>${a}</code> ${esc(b)}</li>`).join('');
+
+const phase=[
+ ["","1 · Split and sync","Service repo, voyagr seeded, artechive-sync, retired slugs and 410, compose and Dockerfiles, CI. 73d0460"],
+ ["","2 · Intake","MCP and REST, token auth, queue, commits through the contents API, SQLite history. 1591c58"],
+ ["","3 · Lint and review","policy.json rules, html-validate, acorn, OpenAI-compatible reviewer with fallback. fd65dde"],
+ ["","4 · n8n workflows","validate rules, /n8n/ viewer, n8n lint rules, example digest workflow. af71bd9"],
+ ["","5 · Agent side","MCP-based skill, scripts/artechive CLI, docs. 6175c49, then clobber_slug and unchanged in 6211b11"],
+ ["todo","Next, by hand","Merge scaffold, tag v0.1.0, set up the deploy key, bot, .env and Caddy route on space-needle, then try the reviewer against gpt-oss-120b."],
+ ["later","Later","preview_artefact (issue #3), an Open WebUI entry point, a Claude second opinion on warnings, loft-ctl for service repos."]
+];
+document.getElementById('phase').innerHTML=phase.map(([c,a,b])=>`<li class="${c}"><b>${a}</b>${esc(b)}</li>`).join('');
+
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);b.textContent='Copied'}
+ catch(e){b.textContent='Select and copy'}
+ setTimeout(()=>b.textContent='Copy',1600);
+}));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "title": "Code fiddle",
+  "description": "A small HTML, CSS and JavaScript playground: edit three panes and see the result run in a sandboxed preview, with console output. Handy for trying out a snippet without setting up a project.",
+  "created": "2026-12-20",
+  "tags": ["code", "tool"],
+  "made_with": "Claude",
+  "prompt": "A clone of a code fiddle: three text areas for HTML, CSS and JS and an iframe that runs the three together."
+}

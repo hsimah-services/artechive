@@ -1,0 +1,28 @@
+# Local preview: serves examples/ as if it were voyagr, on http://127.0.0.1:8080.
+#   docker compose -f compose.dev.yaml up --build
+# (rootless podman: podman compose -f compose.dev.yaml up --build)
+name: artechive-dev
+
+services:
+  artechive:
+    build: {context: ., dockerfile: deploy/web.Dockerfile}
+    image: artechive-web:dev
+    read_only: true
+    tmpfs: ["/tmp"]
+    volumes: [voyagr:/srv/voyagr:ro]
+    ports: ["127.0.0.1:${ARTECHIVE_PORT:-8080}:8080"]
+
+  artechive-sync:
+    build: {context: ., dockerfile: deploy/sync.Dockerfile}
+    image: artechive-sync:dev
+    read_only: true
+    tmpfs: ["/tmp"]
+    environment:
+      VOYAGR_REPO: /source
+      SYNC_INTERVAL: "5"
+    volumes:
+      - voyagr:/srv/voyagr
+      - ./examples:/source/artefacts:ro,z
+
+volumes:
+  voyagr:
