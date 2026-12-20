@@ -2,7 +2,7 @@
 
 Artechive is the service that hosts the loft's agent-made artefacts at `https://artefacts.loft.hsimah.com`. The artefacts themselves live in a separate repo, **voyagr** (`hsimah-services/voyagr`). This repo holds everything needed to run the service: the site, the checks, the containers.
 
-- **Making or submitting an artefact?** Read [docs/artefact-rules.md](docs/artefact-rules.md) and use the `artefact-intake` skill ([.claude/skills/artefact-intake/SKILL.md](.claude/skills/artefact-intake/SKILL.md)). Don't add artefacts to this repo: `examples/` only holds a couple for local testing.
+- **Making or submitting an artefact?** Read [docs/artefact-rules.md](docs/artefact-rules.md) and use the `artefact-intake` skill ([.llms/skills/artefact-intake/SKILL.md](.llms/skills/artefact-intake/SKILL.md)). Don't add artefacts to this repo: `examples/` only holds a couple for local testing.
 - **Changing the service?** Read on.
 
 ## Layout

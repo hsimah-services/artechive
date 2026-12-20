@@ -1,6 +1,6 @@
 .git
 .forgejo
-.claude
+.llms
 examples
 intake/node_modules
 intake/dist
