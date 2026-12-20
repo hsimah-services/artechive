@@ -1,54 +1,53 @@
 ---
 name: artefact-intake
-description: Add a small self-contained web page (HTML/CSS/JS or Markdown) to the artechive archive. Use when the user wants to keep, save, archive or add an artefact, or hands you a page to store, whether pasted HTML, a local file, a claude.ai artifact link, or something built earlier in the conversation. Also use when asked to build a new small tool or page "for artechive".
+description: Keep a small self-contained web page (HTML/CSS/JS), Markdown document or n8n workflow in artechive, the loft's archive at artefacts.loft.hsimah.com. Use when the user wants to keep, save, archive, add, update or delete an artefact, or hands you a page or workflow to store, whether pasted, a local file, a claude.ai artifact link, or something built earlier in the conversation. Also use when asked to build a small tool or page "for artechive".
 ---
 
 # Artefact intake
 
-You are turning a page into a kept artefact in this repo. The rules it must meet are in `AGENTS.md` at the repo root (the section "The artefact rules"). Read that section before starting. `scripts/validate.sh` is the final judge.
+Artefacts are submitted to the artechive intake service, which checks them, has a local model review them, and commits them to the voyagr repo with the user as author. You never push to voyagr yourself.
 
-## Find the source
+## How to reach the service
 
-Work out where the page comes from:
-- **Pasted HTML or Markdown** in the conversation: use it as given.
-- **A local file or folder**: read every file you will copy, before copying it.
-- **A claude.ai artifact link**: read it with the artifacts tool (`read_artifact`) if one is available. Otherwise ask the user to paste the HTML.
-- **Something to build now**: build it to the rules from the start: one `index.html`, inline CSS and JS, no libraries unless they're really needed, and sample content that shows it working.
+- **MCP** (preferred): tools `get_rules`, `submit_artefact`, `get_submission`, `list_artefacts`, `get_artefact` and `delete_artefact` from the `artechive` server. If they aren't available, tell the user how to add the server (below) or use the CLI.
+- **CLI**: `scripts/artechive` in the artechive repo (curl and jq). It needs `ARTECHIVE_TOKEN` set to the user's Forgejo token. Run `scripts/artechive help` to see the commands.
+
+Adding the MCP server to Claude Code (the user runs this, with their own token, which needs only the `read:user` scope):
+
+```sh
+claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp --header "Authorization: Bearer <forgejo token>"
+```
 
 ## Steps
 
-1. **Name it.** Pick a short lowercase kebab-case slug that describes what it does (`mirror-teleprompter`, not `tool-1` or `wifes-video-thing`). Check that `artefacts/<slug>/` doesn't already exist. Slugs are permanent URLs, so choose carefully and confirm the name with the user if it isn't obvious.
+1. **Read the rules** with `get_rules` (or `scripts/artechive rules`). They are short, and they decide whether a submission passes.
 
-2. **Branch.** `git switch -c artefact/<slug>` from an up-to-date `main`.
+2. **Find the source.**
+   - **Pasted HTML, Markdown or workflow JSON:** use it as given.
+   - **A local file or folder:** read every file you'll send.
+   - **A claude.ai artifact link:** read it with the artifacts tool (`read_artifact`) if you have one; otherwise ask the user to paste it.
+   - **Something to build now:** build it to the rules from the start: one `index.html` with inline CSS and JS, no libraries unless they're really needed, light and dark mode, works at 400px wide, and sample content that shows it working.
+   - **An n8n workflow:** export it from n8n (it must be inactive, with no pinned data); the kind is `n8n` and the file is `workflow.json`.
 
-3. **Shape it** into `artefacts/<slug>/`:
-   - The entry file is `index.html`, or `index.md` for a document.
-   - **External resources:** for each `<script src>`, `<link href>`, `@import`, font or image that points at another host, download it into `artefacts/<slug>/vendor/`, pinned to the exact version the page used, and keep its licence file beside it. Point the page at `./vendor/...`. Prefer the npm registry (`https://registry.npmjs.org/<pkg>/<version>`, which gives the `dist.tarball`) or the library's release files. Read what you download before you commit it.
-   - Replace Google Fonts with a system font stack, or vendor the font's `.woff2` and its licence.
-   - Turn root-absolute paths (`/foo.js`) into relative ones (`./foo.js`).
-   - Remove anything that needs a server: form posts, API calls, `fetch` to other hosts. If the page can't work without one, stop and tell the user it doesn't fit artechive.
-   - Strip secrets, tokens and personal details (names, addresses, health information) out of the content and sample data.
-   - Leave the page's look and behaviour alone otherwise. Intake isn't a redesign. Fixing something that's clearly broken (for example a layout that overflows on a phone) is fine, but mention it.
+3. **Shape it.**
+   - Vendor anything loaded from another host: download it into `vendor/` at the exact version used, keep its licence file next to it, and point the page at `./vendor/...`. Read what you download.
+   - Replace web fonts with a system font stack, or vendor the font file and its licence.
+   - Make root-absolute paths (`/x.js`) relative (`./x.js`).
+   - Remove anything that needs a server or another host. If the page can't work without one, tell the user it doesn't fit artechive.
+   - Strip secrets, tokens and personal details from the content and the sample data.
+   - Otherwise leave the look and behaviour alone. Intake isn't a redesign; if you fix something clearly broken, say so.
 
-4. **Describe it.** Write `artefacts/<slug>/artefact.json`:
-   ```json
-   {
-     "title": "Mirror teleprompter",
-     "description": "Type a script and read it large, scrolling and mirrored, in a mirror behind the camera.",
-     "created": "YYYY-MM-DD",
-     "tags": ["video", "tool"],
-     "made_with": "Claude",
-     "prompt": "The original ask in a sentence or two."
-   }
-   ```
-   Use today's date for `created`. Reuse existing tags where they fit: `jq -r '.tags[]?' artefacts/*/artefact.json | sort | uniq -c`.
+4. **Name and describe it.** Pick a short kebab-case slug that says what it does (`mirror-teleprompter`, not `tool-1`). Slugs are permanent URLs and deleted slugs are retired, so confirm the slug with the user unless it's obvious. Check `list_artefacts` for clashes and reuse existing tags. Write `meta`: `title`, `description` (what it does and when you'd use it), `tags`, `made_with` (e.g. "Claude"), and `prompt` (the original ask, without personal details). The service writes `artefact.json` and the date.
 
-5. **Check it.** Run `sh scripts/validate.sh <slug>` and fix every error. A size warning is acceptable only with a reason you'll give in the PR. If Docker is available, `docker compose up -d --build` serves it at `http://127.0.0.1:8080/a/<slug>/` for a look.
+5. **Submit** with `submit_artefact({slug, kind, meta, files})`. Each file is `{path, content}`; binary files take `encoding: "base64"`. With the CLI, put the files and an `artefact.json` holding the meta in a folder, then run `scripts/artechive submit DIR`.
 
-6. **Commit and open a PR.** Commit only `artefacts/<slug>/` with a message like `Add <slug>: <title>`. Push the branch to `origin`. The remote is a self-hosted forge, not GitHub, so `gh` won't work. Use `tea pulls create` if it's installed; otherwise give the user the "create pull request" link that the push output prints. In the PR description, include the title, the description, where the page came from, anything you changed during intake (vendored libraries, removed CDN links) and the reason for any size warning.
+6. **Wait for the result.** Poll `get_submission(id)` every 15–30 seconds. The model review can take a few minutes. (The CLI waits for you.)
+   - **committed:** give the user the URL. It's live within about 5 minutes.
+   - **rejected:** errors can't be overridden. Fix them and submit again, or explain to the user why it can't be kept.
+   - **blocked:** show the user every warning. Fix what you can and resubmit. Only if the user, having seen the warnings, still wants it as it is, resubmit with `force: {reason}`, giving their reason in their words. Never force on your own judgement. The reason and the overridden warnings are recorded in the commit.
+   - **error:** a service problem (for example, the reviewer was unreachable). Tell the user and try again later.
 
-## Don'ts
+## Changing or removing one
 
-- Don't edit other artefacts, `catalog.json` (it's generated), or the site files as part of an intake.
-- Don't rename or delete an existing artefact folder: its URL is permanent.
-- Don't add a build step, `package.json` or `node_modules`.
+- **Update:** `get_artefact(slug)` (or `scripts/artechive get SLUG DIR`), edit it, then submit **every** file again with `update: true` (`--update`). The folder is replaced as a whole and its `created` date is kept.
+- **Delete:** only when the user asks. `delete_artefact(slug, reason)`. The slug is retired for good, and its URL says "removed" with the reason. A maintainer can undo it with a git revert.

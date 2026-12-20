@@ -1,0 +1,161 @@
+#!/bin/sh
+# artechive: command-line client for the artechive intake REST API, for agents
+# without MCP (pi) and for people. Needs curl, jq and base64.
+#
+#   export ARTECHIVE_TOKEN=<your Forgejo token, scope read:user>
+#   artechive rules
+#   artechive submit DIR [--slug SLUG] [--kind html|md|n8n] [--update] [--force "REASON"]
+#   artechive status ID
+#   artechive list [QUERY]
+#   artechive get SLUG [OUTDIR]
+#   artechive delete SLUG "REASON"
+#
+# submit reads DIR/artefact.json for the metadata (title, description, tags,
+# made_with, prompt) and sends every other file. It waits for the result and
+# exits 0 only when the artefact was committed.
+
+set -eu
+URL=${ARTECHIVE_URL:-https://artefacts.loft.hsimah.com}
+
+die() { printf 'artechive: %s\n' "$*" >&2; exit 2; }
+need_token() { [ -n "${ARTECHIVE_TOKEN:-}" ] || die "set ARTECHIVE_TOKEN to your Forgejo token (scope read:user)"; }
+
+# api METHOD PATH [BODY_FILE]: prints the body; fails on HTTP errors with the server's message.
+api() {
+  out=$(mktemp)
+  if [ -n "${3:-}" ]; then
+    code=$(curl -sS -o "$out" -w '%{http_code}' -X "$1" -H "Authorization: Bearer $ARTECHIVE_TOKEN" \
+      -H 'Content-Type: application/json' --data-binary "@$3" "$URL$2")
+  else
+    code=$(curl -sS -o "$out" -w '%{http_code}' -X "$1" -H "Authorization: Bearer $ARTECHIVE_TOKEN" "$URL$2")
+  fi
+  if [ "$code" -ge 400 ]; then
+    msg=$(jq -r '.error // empty' "$out" 2>/dev/null || true)
+    rm -f "$out"
+    die "${msg:-HTTP $code}"
+  fi
+  cat "$out"
+  rm -f "$out"
+}
+
+is_text() {
+  case "$1" in
+    *.html|*.htm|*.css|*.js|*.mjs|*.md|*.json|*.txt|*.svg|*.csv|*.xml|*.tsv) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Polls a submission until it settles; prints it; exits 0 if committed.
+wait_for() {
+  while :; do
+    s=$(api GET "/api/submissions/$1")
+    status=$(printf '%s' "$s" | jq -r .status)
+    case "$status" in
+      queued|checking|reviewing|committing) printf '%s…\n' "$status" >&2; sleep 10 ;;
+      *) break ;;
+    esac
+  done
+  printf '%s\n' "$s" | jq .
+  [ "$status" = committed ]
+}
+
+cmd=${1:-help}
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  rules)
+    curl -fsS "$URL/api/rules"
+    ;;
+
+  submit)
+    need_token
+    [ $# -ge 1 ] || die "usage: artechive submit DIR [--slug SLUG] [--kind KIND] [--update] [--force REASON]"
+    dir=${1%/}; shift
+    [ -d "$dir" ] || die "no folder $dir"
+    [ -f "$dir/artefact.json" ] || die "$dir/artefact.json is missing (title, description, tags, made_with, prompt)"
+    slug=$(basename "$dir"); kind=; update=false; force=
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --slug) slug=$2; shift 2 ;;
+        --kind) kind=$2; shift 2 ;;
+        --update) update=true; shift ;;
+        --force) force=$2; shift 2 ;;
+        *) die "unknown option $1" ;;
+      esac
+    done
+    if [ -z "$kind" ]; then
+      if [ -f "$dir/workflow.json" ]; then kind=n8n; elif [ -f "$dir/index.md" ]; then kind=md; else kind=html; fi
+    fi
+
+    files=$(mktemp); body=$(mktemp)
+    trap 'rm -f "$files" "$body"' EXIT
+    : > "$files"
+    (cd "$dir" && find . -type f ! -name artefact.json ! -path './.*' | sed 's|^\./||' | sort) | while IFS= read -r f; do
+      if is_text "$f"; then
+        jq -n --arg path "$f" --rawfile content "$dir/$f" '{path: $path, content: $content}'
+      else
+        base64 < "$dir/$f" | tr -d '\n' | jq -R --arg path "$f" '{path: $path, content: ., encoding: "base64"}'
+      fi >> "$files"
+    done
+    jq -n --arg slug "$slug" --arg kind "$kind" --argjson update "$update" --arg force "$force" \
+      --slurpfile meta "$dir/artefact.json" --slurpfile files "$files" '
+      {slug: $slug, kind: $kind, files: $files,
+       meta: ($meta[0] | {title, description, tags, made_with, prompt} | with_entries(select(.value != null)))}
+      + (if $update then {update: true} else {} end)
+      + (if $force != "" then {force: {reason: $force}} else {} end)' > "$body"
+
+    resp=$(api POST /api/submissions "$body") || exit 1
+    id=$(printf '%s' "$resp" | jq -r .id)
+    printf 'submitted %s as %s\n' "$slug" "$id" >&2
+    wait_for "$id"
+    ;;
+
+  status)
+    need_token
+    [ $# -eq 1 ] || die "usage: artechive status ID"
+    wait_for "$1"
+    ;;
+
+  list)
+    need_token
+    q=$(printf '%s' "${1:-}" | jq -sRr @uri)
+    api GET "/api/artefacts?query=$q" | jq -r '.[] | "\(.slug)\t\(.kind)\t\(.title)"'
+    ;;
+
+  get)
+    need_token
+    [ $# -ge 1 ] || die "usage: artechive get SLUG [OUTDIR]"
+    a=$(api GET "/api/artefacts/$1")
+    if [ -z "${2:-}" ]; then printf '%s\n' "$a" | jq .; exit 0; fi
+    out=$2
+    mkdir -p "$out"
+    printf '%s' "$a" | jq '.meta | del(.created, .submitted_by)' > "$out/artefact.json"
+    printf '%s' "$a" | jq -c '.files[] | select(.content != null)' | while IFS= read -r f; do
+      path=$(printf '%s' "$f" | jq -r .path)
+      case "$path" in /*|*..*) printf 'artechive: skipping unsafe path %s\n' "$path" >&2; continue ;; esac
+      mkdir -p "$out/$(dirname "$path")"
+      if [ "$(printf '%s' "$f" | jq -r .encoding)" = base64 ]; then
+        printf '%s' "$f" | jq -r .content | base64 -d > "$out/$path"
+      else
+        printf '%s' "$f" | jq -j .content > "$out/$path"
+      fi
+    done
+    printf '%s' "$a" | jq -r '.files[] | select(.omitted) | "not fetched: \(.path) (\(.omitted))"' >&2
+    printf 'wrote %s\n' "$out" >&2
+    ;;
+
+  delete)
+    need_token
+    [ $# -eq 2 ] || die "usage: artechive delete SLUG \"REASON\""
+    body=$(mktemp)
+    trap 'rm -f "$body"' EXIT
+    jq -n --arg reason "$2" '{reason: $reason}' > "$body"
+    api DELETE "/api/artefacts/$1" "$body" | jq .
+    ;;
+
+  help|-h|--help)
+    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+  *)
+    die "unknown command $cmd (try: artechive help)"
+    ;;
+esac

@@ -64,7 +64,13 @@ claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp 
   --header "Authorization: Bearer <forgejo token>"
 ```
 
-Agents without MCP use the REST mirror with the same header: `GET /api/rules`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`.
+The skill that tells agents how to use it is in this repo at `.llms/skills/artefact-intake/`. For Claude Code, link it into your skills so it works from any repo:
+
+```bash
+ln -s ~/Projects/artechive/.llms/skills/artefact-intake ~/.claude/skills/artefact-intake
+```
+
+Agents without MCP, such as pi, and people can use `scripts/artechive` (curl and jq), with `ARTECHIVE_TOKEN` set to the same token: `artechive submit DIR`, `status ID`, `list`, `get SLUG [DIR]`, `delete SLUG REASON`, `rules`. It wraps the REST mirror, which takes the same header: `GET /api/rules`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`.
 
 ## Updating the service
 

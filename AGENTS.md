@@ -11,6 +11,8 @@ Artechive is the service that hosts the loft's agent-made artefacts at `https://
 site/                 gallery (/), Markdown viewer (/md/), n8n viewer (/n8n/), removed page, style, fonts
 scripts/validate.sh   artefact rule checks: sh scripts/validate.sh -d DIR [-r retired.json] [slug ...]
 scripts/catalog.sh    builds catalog.json for the gallery: sh scripts/catalog.sh DIR
+scripts/artechive     CLI over the intake REST API (submit, status, list, get, delete, rules)
+.llms/skills/         the artefact-intake skill agents follow to submit
 sync/sync.sh          artechive-sync: pulls voyagr, validates, publishes atomically
 intake/               artechive-intake (TypeScript, Node 22): MCP + REST, lint, model review, commits
 intake/policy.json    lint rule levels: error | warn | off
@@ -44,6 +46,7 @@ docker compose -f compose.dev.yaml up --build      # preview on http://127.0.0.1
 cd intake && npm ci && npm test                    # intake tests (need jq; fake Forgejo and model)
 npm run build && npm run smoke                     # check the bundled server
 REVIEW_API_KEY=... node tools/try-review.ts ../examples/fiddle   # lint + real model review, no commit
+node test/cli.harness.ts 3998                      # intake + fake Forgejo on :3998, for trying scripts/artechive
 ```
 
 Node's type stripping runs the TypeScript directly, so use only erasable syntax: no enums, no constructor parameter properties.
