@@ -17,6 +17,7 @@ browser ◀── nginx (artechive) ◀── artechive-sync (pulls every 5 min,
 - [docs/artefact-rules.md](docs/artefact-rules.md): what an artefact must be.
 - [docs/deploy.md](docs/deploy.md): running it on space-needle.
 - [AGENTS.md](AGENTS.md): working on this repo.
+- [Design plan](https://claude.ai/artifact/EvwSt8nKpjM1XDhxSF3qda): diagrams of the flow, submission states and containers. Its source is [docs/plan/index.html](docs/plan/index.html).
 
 ## Keeping an artefact
 
