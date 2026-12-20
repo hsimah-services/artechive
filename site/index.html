@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artechive</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+.hero{background:var(--deep);color:var(--parch);padding-bottom:28px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tools input{flex:1 1 260px;min-height:46px;font-size:16px;padding:0 14px;border-radius:6px;border:1px solid #3d5c46;background:#142a1c;color:var(--parch)}
+.tools input::placeholder{color:#a99f7d}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tags button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #3d5c46;background:transparent;color:var(--parch);cursor:pointer;font-size:14px}
+.tags button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:var(--deep);font-weight:600}
+main .wrap{padding-block:28px 56px}
+.count{color:var(--soft);font-size:14px;margin:0 0 14px}
+ul.list{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.card{display:flex;flex-direction:column;gap:6px;height:100%;padding:16px 18px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)}
+.card h2{margin:0;font-size:22px;color:var(--ink)}
+.card p{margin:0;color:var(--soft);font-size:15px}
+.card .meta{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--soft)}
+.card .meta .kind{font-weight:600;color:var(--acc)}
+.empty{padding:40px 0;color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="home" href="/">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 22" shape-rendering="crispEdges" aria-hidden="true">
+  <path fill="#7a4a2a" d="M8 0h4v1h-4zM3 2h3v1h-3zM14 2h3v1h-3z"/>
+  <path fill="#f4e6bf" d="M8 1h3v1h-3zM8 2h3v1h-3zM3 3h2v1h-2zM8 3h3v1h-3zM14 3h2v1h-2zM3 4h2v1h-2zM8 4h3v1h-3zM14 4h2v1h-2zM3 5h2v1h-2zM8 5h3v1h-3zM14 5h2v1h-2zM4 6h1v1h-1zM8 6h3v1h-3zM14 6h1v1h-1zM9 7h1v1h-1z"/>
+  <path fill="#d4b97a" d="M11 1h1v1h-1zM11 2h1v1h-1zM5 3h1v1h-1zM11 3h1v1h-1zM16 3h1v1h-1zM5 4h1v1h-1zM11 4h1v1h-1zM16 4h1v1h-1zM5 5h1v1h-1zM11 5h1v1h-1zM16 5h1v1h-1zM5 6h1v1h-1zM11 6h1v1h-1zM15 6h1v1h-1zM10 7h1v1h-1z"/>
+  <path fill="#0e1f15" d="M2 5h1v1h-1zM6 5h1v1h-1zM13 5h1v1h-1zM17 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM6 6h2v1h-2zM12 6h2v1h-2zM16 6h1v1h-1zM18 6h1v1h-1zM1 7h1v1h-1zM4 7h2v1h-2zM8 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM18 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM9 8h2v1h-2zM14 8h1v1h-1zM19 8h1v1h-1zM0 9h1v1h-1zM5 9h1v1h-1zM14 9h1v1h-1zM19 9h1v1h-1zM0 10h1v1h-1zM4 10h1v1h-1zM15 10h1v1h-1zM19 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM7 11h1v1h-1zM12 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM1 12h1v1h-1zM3 12h1v1h-1zM8 12h1v1h-1zM11 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM2 13h1v1h-1zM9 13h2v1h-2zM17 13h1v1h-1zM2 14h1v1h-1zM5 14h1v1h-1zM14 14h1v1h-1zM17 14h1v1h-1zM3 15h1v1h-1zM6 15h1v1h-1zM13 15h1v1h-1zM16 15h1v1h-1zM4 16h2v1h-2zM14 16h2v1h-2zM6 17h8v1h-8zM9 18h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM10 20h1v1h-1zM10 21h1v1h-1zM12 21h1v1h-1z"/>
+  <path fill="#8cc66b" d="M2 6h1v1h-1zM17 6h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM13 7h1v1h-1zM16 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM11 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM2 9h1v1h-1zM7 9h1v1h-1zM9 9h2v1h-2zM12 9h1v1h-1zM17 9h1v1h-1zM8 10h1v1h-1zM11 10h1v1h-1zM4 11h1v1h-1zM9 11h2v1h-2zM15 11h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM12 12h1v1h-1zM14 12h1v1h-1zM6 13h1v1h-1zM8 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM7 14h1v1h-1zM12 14h1v1h-1z"/>
+  <path fill="#c8e89a" d="M2 7h1v1h-1zM17 7h1v1h-1zM2 8h1v1h-1zM7 8h1v1h-1zM12 8h1v1h-1zM17 8h1v1h-1zM8 9h1v1h-1zM11 9h1v1h-1zM9 10h2v1h-2zM6 12h1v1h-1zM13 12h1v1h-1zM7 13h1v1h-1zM12 13h1v1h-1z"/>
+  <path fill="#4f9a52" d="M7 7h1v1h-1zM12 7h1v1h-1zM4 8h1v1h-1zM15 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM6 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM7 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM17 10h1v1h-1zM5 11h1v1h-1zM8 11h1v1h-1zM11 11h1v1h-1zM14 11h1v1h-1zM4 12h1v1h-1zM9 12h2v1h-2zM15 12h1v1h-1zM4 13h1v1h-1zM15 13h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM7 15h1v1h-1zM12 15h1v1h-1zM10 18h1v1h-1zM10 19h1v1h-1zM11 20h1v1h-1zM11 21h1v1h-1z"/>
+  <path fill="#2f6b3f" d="M4 9h1v1h-1zM15 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM6 10h1v1h-1zM13 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM2 11h1v1h-1zM6 11h1v1h-1zM13 11h1v1h-1zM17 11h1v1h-1zM2 12h1v1h-1zM17 12h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM3 14h2v1h-2zM9 14h2v1h-2zM15 14h2v1h-2zM4 15h2v1h-2zM8 15h1v1h-1zM11 15h1v1h-1zM14 15h2v1h-2zM6 16h2v1h-2zM12 16h2v1h-2z"/>
+  <path fill="#7b4a8c" d="M9 15h2v1h-2zM8 16h4v1h-4z"/>
+</svg>
+    <span><span class="name">artechive</span><br><span class="sub">small things our agents made, kept</span></span>
+  </a>
+</div></header>
+<div class="hero"><div class="wrap">
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search titles, descriptions, tags" aria-label="Search artefacts" autocomplete="off">
+  </div>
+  <div class="tags" id="tags" aria-label="Filter by tag"></div>
+</div></div>
+<main><div class="wrap">
+  <p class="count" id="count" aria-live="polite">Loading…</p>
+  <ul class="list" id="list"></ul>
+</div></main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const state = { q: '', tag: '' };
+  let all = [];
+
+  // Remember the last search/tag in the URL so a filtered view can be shared.
+  const params = new URLSearchParams(location.search);
+  state.q = params.get('q') || '';
+  state.tag = params.get('tag') || '';
+  $('q').value = state.q;
+
+  const fmt = d => { const [y, m, day] = d.split('-').map(Number); return new Date(y, m - 1, day).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); };
+
+  function render() {
+    const q = state.q.trim().toLowerCase();
+    const rows = all.filter(a =>
+      (!state.tag || a.tags.includes(state.tag)) &&
+      (!q || [a.title, a.description, a.slug, ...a.tags].join(' ').toLowerCase().includes(q)));
+    $('count').textContent = all.length === 0 ? 'Nothing archived yet.'
+      : `${rows.length} of ${all.length} artefact${all.length === 1 ? '' : 's'}`;
+    $('list').innerHTML = rows.map(a => `<li><a class="card" href="${esc(a.url)}">
+      <h2>${esc(a.title)}</h2><p>${esc(a.description)}</p>
+      <span class="meta"><span class="kind">${a.kind === 'md' ? 'document' : 'page'}</span>
+      <span>${esc(fmt(a.created))}</span>${a.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</span></a></li>`).join('');
+    const tags = [...new Set(all.flatMap(a => a.tags))].sort();
+    $('tags').innerHTML = tags.map(t => `<button type="button" data-tag="${esc(t)}" aria-pressed="${t === state.tag}">${esc(t)}</button>`).join('');
+    const p = new URLSearchParams();
+    if (state.q) p.set('q', state.q);
+    if (state.tag) p.set('tag', state.tag);
+    history.replaceState(null, '', p.size ? `?${p}` : location.pathname);
+  }
+
+  $('q').addEventListener('input', e => { state.q = e.target.value; render(); });
+  $('tags').addEventListener('click', e => {
+    const b = e.target.closest('button[data-tag]');
+    if (!b) return;
+    state.tag = state.tag === b.dataset.tag ? '' : b.dataset.tag;
+    render();
+  });
+
+  fetch('/catalog.json', { cache: 'no-cache' })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(data => { all = data; render(); })
+    .catch(e => { $('count').textContent = `Could not load catalog.json (${e.message}).`; });
+}
+</script>
+</body>
+</html>

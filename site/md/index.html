@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artechive document</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+article{max-width:72ch;margin:0 auto;padding:32px max(4vw,16px) 64px;font-size:17px}
+article h1{font-size:clamp(30px,5vw,44px);margin:.2em 0 .5em}
+article h2{font-size:28px;margin:1.6em 0 .5em}
+article h3{font-size:22px;margin:1.4em 0 .4em}
+article img{max-width:100%;height:auto}
+article pre{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+article code{font:14px/1.5 var(--mono)}
+article :not(pre)>code{background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+article blockquote{margin:1em 0;padding:4px 16px;border-inline-start:4px solid var(--acc);color:var(--soft)}
+article table{border-collapse:collapse;display:block;overflow-x:auto}
+article th,article td{border:1px solid var(--line);padding:6px 10px;text-align:start}
+article hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+.err{color:var(--bark)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="home" href="/"><span class="name">artechive</span></a>
+</div></header>
+<article id="doc"><p>Loading…</p></article>
+<script src="/md/marked.umd.js"></script>
+<script>
+{
+  const doc = document.getElementById('doc');
+  const src = new URLSearchParams(location.search).get('src') || '';
+
+  // Only render markdown that lives inside an artefact folder on this host.
+  const ok = /^\/a\/[a-z0-9]+(-[a-z0-9]+)*\/[^?#]*\.md$/.test(src) && !src.includes('..');
+  if (!ok) {
+    doc.innerHTML = '<p class="err">This viewer only opens <code>.md</code> files under <code>/a/&lt;slug&gt;/</code>.</p>';
+  } else {
+    fetch(src).then(r => { if (!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r.text(); })
+      .then(text => {
+        doc.innerHTML = marked.parse(text);
+        // Relative links and images resolve against the markdown file, not this viewer.
+        const base = new URL(src, location.origin);
+        for (const el of doc.querySelectorAll('a[href], img[src]')) {
+          const attr = el.tagName === 'A' ? 'href' : 'src';
+          const v = el.getAttribute(attr);
+          if (/^(#|[a-z][a-z0-9+.-]*:|\/)/i.test(v)) continue;
+          const u = new URL(v, base);
+          el.setAttribute(attr, u.pathname.endsWith('.md') ? `/md/?src=${encodeURIComponent(u.pathname)}${u.hash}` : u.pathname + u.search + u.hash);
+        }
+        const h1 = doc.querySelector('h1');
+        if (h1) document.title = `${h1.textContent} · artechive`;
+      })
+      .catch(e => { doc.innerHTML = ''; const p = document.createElement('p'); p.className = 'err'; p.textContent = `Could not load ${src}: ${e.message}`; doc.append(p); });
+  }
+}
+</script>
+</body>
+</html>

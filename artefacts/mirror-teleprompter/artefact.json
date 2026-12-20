@@ -1,0 +1,8 @@
+{
+  "title": "Mirror teleprompter",
+  "description": "Type a script and read it large, scrolling and mirrored, in a mirror behind the camera so the laptop screen doesn't change your lighting.",
+  "created": "2026-12-20",
+  "tags": ["video", "tool"],
+  "made_with": "Claude",
+  "prompt": "A page with a text area whose text is shown mirrored with CSS, so it reads correctly in a mirror while recording a video."
+}
