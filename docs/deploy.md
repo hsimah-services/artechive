@@ -21,25 +21,50 @@ Everything Docker lives in this repo. The-loft only points at a release tag, hol
 
    Add the public key in Forgejo: voyagr → Settings → Deploy keys, **read-only**.
 
-3. `.env`: `sudo cp /srv/artechive/deploy/.env.example /srv/artechive/deploy/.env`. The defaults match the paths above.
+3. Create the intake bot and its database folder:
 
-4. Start it:
+   - In Forgejo, create a user `artechive-bot`. Add it to voyagr as a collaborator with **Administrator** access, because it has to read other users' permissions. Create a token for it with scope `write:repository`.
+   - `sudo install -d -o 1003 -g 1003 /opt/artechive/db`
+
+4. `.env`: `sudo cp /srv/artechive/deploy/.env.example /srv/artechive/deploy/.env`, then fill in `FORGEJO_BOT_TOKEN` and `REVIEW_API_KEY` (helarctos's `LLAMA_SWAP_API_KEY`). The other defaults match the paths above.
+
+5. Start it:
 
    ```bash
    sudo docker compose -f /srv/artechive/deploy/compose.yaml up -d --build
    sudo docker logs artechive-sync    # expect "published <commit> (N artefacts)"
+   sudo docker logs artechive-intake  # expect "listening on :3000"
    ```
 
-5. In the-loft, add the route to `services/mushr/Caddyfile` (LAN and Tailscale only, never the tunnel), then reload Mushr:
+6. In the-loft, add the route to `services/mushr/Caddyfile` (LAN and Tailscale only, never the tunnel), then reload Mushr:
 
    ```caddyfile
    artefacts.{$LOFT_DOMAIN} {
    	import cloudflare_tls
-   	reverse_proxy artechive:8080
+   	handle /mcp* {
+   		reverse_proxy artechive-intake:3000
+   	}
+   	handle /api/* {
+   		reverse_proxy artechive-intake:3000
+   	}
+   	handle {
+   		reverse_proxy artechive:8080
+   	}
    }
    ```
 
-   Once the intake service exists, `/mcp` and `/api/*` go to `artechive-intake:3000` (see that phase's notes). Health URL: `https://artefacts.loft.hsimah.com/healthz`.
+   Health URLs: `https://artefacts.loft.hsimah.com/healthz` (site) and `artechive-intake:3000/healthz` (intake, inside the network).
+
+## Connecting an agent
+
+Each person makes their own Forgejo token with only the `read:user` scope (Settings → Applications). Only users with write access to voyagr can submit, and commits name them as author.
+
+```bash
+claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp \
+  --header "Authorization: Bearer <forgejo token>"
+```
+
+Agents without MCP use the REST mirror with the same header: `GET /api/rules`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`.
 
 ## Updating the service
 

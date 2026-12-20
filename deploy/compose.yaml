@@ -51,6 +51,39 @@ services:
     mem_limit: 128m
     pids_limit: 64
 
+  artechive-intake:
+    <<: *baseline
+    build:
+      context: ..
+      dockerfile: deploy/intake.Dockerfile
+    image: artechive-intake:local
+    container_name: artechive-intake
+    environment:
+      FORGEJO_URL: ${FORGEJO_URL:-https://kennl.loft.hsimah.com}
+      VOYAGR_REPO_NAME: ${VOYAGR_REPO_NAME:-hsimah-services/voyagr}
+      VOYAGR_BRANCH: ${VOYAGR_BRANCH:-main}
+      FORGEJO_BOT_TOKEN: ${FORGEJO_BOT_TOKEN?}
+      BOT_NAME: ${BOT_NAME:-artechive-bot}
+      BOT_EMAIL: ${BOT_EMAIL?}
+      PUBLIC_URL: ${PUBLIC_URL:-https://artefacts.loft.hsimah.com}
+      CATALOG_URL: http://artechive:8080/catalog.json
+      DB_PATH: /data/intake.sqlite
+      RETENTION_DAYS: ${RETENTION_DAYS:-180}
+      REVIEW_PROVIDER: ${REVIEW_PROVIDER:-openai-compatible}
+      REVIEW_BASE_URL: ${REVIEW_BASE_URL:-http://helarctos:8080/v1}
+      REVIEW_API_KEY: ${REVIEW_API_KEY?}
+      REVIEW_MODEL: ${REVIEW_MODEL:-gpt-oss-120b}
+      REVIEW_FALLBACK_MODEL: ${REVIEW_FALLBACK_MODEL:-}
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      # Submission history (SQLite): sudo install -d -o 1003 -g 1003 /opt/artechive/db
+      - ${INTAKE_DB_DIR:-/opt/artechive/db}:/data
+    networks: [loft-proxy]
+    # kennl and helarctos resolve through Mushr.
+    dns: [192.168.86.28]
+    mem_limit: 256m
+    pids_limit: 64
+
 volumes:
   # Rebuildable from git at any time; artechive-sync owns it.
   voyagr:

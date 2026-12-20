@@ -1,8 +1,10 @@
 .git
 .forgejo
 .llms
+.tmp
 examples
 intake/node_modules
 intake/dist
 **/*.md
 !site/**/*.md
+!docs/artefact-rules.md
