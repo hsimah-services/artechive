@@ -1,6 +1,8 @@
 .git
-.github
+.forgejo
 .claude
-*.md
-!artefacts/**/*.md
+examples
+intake/node_modules
+intake/dist
+**/*.md
 !site/**/*.md

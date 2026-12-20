@@ -1,0 +1,40 @@
+# Forgejo Actions on kennl's runner (helarctos). Jobs run unprivileged with no
+# Docker daemon, so nothing here builds images: configs are checked inside the
+# pinned images as job containers instead (same approach as the-loft).
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install jq
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends jq > /dev/null
+      - name: Shell syntax
+        run: for f in scripts/*.sh sync/*.sh; do sh -n "$f"; done
+      - name: Validate examples
+        run: sh scripts/validate.sh -d examples
+      - name: Build catalog
+        run: sh scripts/catalog.sh examples | jq -e 'length > 0' > /dev/null
+
+  nginx:
+    runs-on: ubuntu-latest
+    # The image's default user is nginx; checkout and apk need root.
+    container:
+      image: nginxinc/nginx-unprivileged:1.30.6-alpine
+      options: --user 0
+    defaults:
+      run:
+        shell: sh
+    steps:
+      - run: apk add --no-cache -q git nodejs
+      - uses: actions/checkout@v4
+      - name: nginx -t
+        run: |
+          cp deploy/nginx.conf /etc/nginx/conf.d/default.conf
+          nginx -t

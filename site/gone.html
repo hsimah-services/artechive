@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Removed · artechive</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+main{max-width:62ch;margin:0 auto;padding:40px max(4vw,16px) 64px}
+h1{font-size:clamp(28px,5vw,40px);margin:0 0 .4em}
+.why{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:18px 0}
+.why p{margin:.2em 0}
+.meta{color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="home" href="/"><span class="name">artechive</span></a>
+</div></header>
+<main>
+  <h1>This artefact was removed</h1>
+  <p>Its address is kept so old links still explain themselves, but the page itself is gone.</p>
+  <div class="why" id="why" hidden>
+    <p id="reason"></p>
+    <p class="meta" id="meta"></p>
+  </div>
+  <p><a href="/">Back to the gallery</a></p>
+</main>
+<script>
+{
+  // The browser keeps the original /a/<slug>/ address; look the slug up in retired.json.
+  const m = location.pathname.match(/^\/a\/([a-z0-9-]+)/);
+  if (m) {
+    fetch('/retired.json', { cache: 'no-cache' })
+      .then(r => r.ok ? r.json() : [])
+      .then(list => {
+        const e = list.find(x => x.slug === m[1]);
+        if (!e) return;
+        document.getElementById('reason').textContent = e.reason;
+        document.getElementById('meta').textContent = `Removed ${e.deleted} by ${e.by}.`;
+        document.getElementById('why').hidden = false;
+      })
+      .catch(() => {});
+  }
+}
+</script>
+</body>
+</html>

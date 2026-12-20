@@ -2,12 +2,14 @@
 # Print catalog.json for the gallery: one entry per artefact folder, newest first.
 # Run validate.sh first; this script assumes every artefact.json is valid.
 #
-#   sh scripts/catalog.sh > catalog.json
+#   sh scripts/catalog.sh examples > catalog.json
 
 set -eu
-cd "$(dirname "$0")/.."
+ROOT=${1:-artefacts}
+ROOT=${ROOT%/}
+[ -d "$ROOT" ] || { echo "no $ROOT/ directory" >&2; exit 2; }
 
-for dir in artefacts/*/; do
+for dir in "$ROOT"/*/; do
   [ -f "$dir/artefact.json" ] || continue
   slug=$(basename "$dir")
   if [ -f "$dir/index.md" ]; then kind=md; else kind=html; fi
