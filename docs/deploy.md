@@ -1,22 +1,36 @@
 # Deploying artechive on space-needle
 
-Everything Docker lives in this repo. The-loft only points at a release tag, holds the `.env`, and owns the Caddy route. Until `loft-ctl` can run services defined in other repos, deploy by hand.
+Everything Docker lives in this repo. The-loft owns the Caddy route. Until `loft-ctl` can run services defined in other repos, deploy by hand.
+
+On space-needle:
+
+```
+/srv/artechive/          this repo at a release tag, owned by your admin account
+  deploy/.env            secrets and settings, mode 600, read by compose
+/opt/artechive/          what the service writes and reads, owned by littledog:pack-member (1003:1003)
+  db/                    submission history (SQLite)
+  ssh/voyagr_deploy      read-only deploy key for voyagr
+  ssh/known_hosts        kennl's host key
+```
+
+The checkout is only read when compose builds the images. The containers run as 1003:1003 (littledog:pack-member) and mount only the volume and the paths under `/opt/artechive`. voyagr isn't checked out on the host: artechive-sync clones it into its own volume.
 
 ## First time
 
 1. Check out a release tag:
 
    ```bash
-   sudo git clone --branch v0.1.0 ssh://git@kennl.loft.hsimah.com:2222/hsimah-services/artechive.git /srv/artechive
+   git clone --branch v0.1.0 ssh://git@kennl.loft.hsimah.com:2222/hsimah-services/artechive.git /srv/artechive
    ```
 
 2. Create a deploy key so artechive-sync can read voyagr, and record kennl's host key:
 
    ```bash
-   sudo install -d -m 700 -o 1003 -g 1003 /etc/loft/artechive
-   sudo ssh-keygen -t ed25519 -N '' -C artechive-sync -f /etc/loft/artechive/voyagr_deploy
-   sudo chown 1003:1003 /etc/loft/artechive/voyagr_deploy /etc/loft/artechive/voyagr_deploy.pub
-   ssh-keyscan -p 2222 kennl.loft.hsimah.com | sudo tee /etc/loft/artechive/known_hosts
+   sudo install -d -m 755 -o littledog -g pack-member /opt/artechive
+   sudo install -d -m 700 -o littledog -g pack-member /opt/artechive/ssh
+   sudo -u littledog ssh-keygen -t ed25519 -N '' -C artechive-sync -f /opt/artechive/ssh/voyagr_deploy
+   ssh-keyscan -p 2222 kennl.loft.hsimah.com | sudo -u littledog tee /opt/artechive/ssh/known_hosts
+   sudo cat /opt/artechive/ssh/voyagr_deploy.pub
    ```
 
    Add the public key in Forgejo: voyagr → Settings → Deploy keys, **read-only**.
@@ -24,9 +38,9 @@ Everything Docker lives in this repo. The-loft only points at a release tag, hol
 3. Create the intake bot and its database folder:
 
    - In Forgejo, create a user `artechive-bot`. Add it to voyagr as a collaborator with **Administrator** access, because it has to read other users' permissions. Create a token for it with scope `write:repository`.
-   - `sudo install -d -o 1003 -g 1003 /opt/artechive/db`
+   - `sudo install -d -m 700 -o littledog -g pack-member /opt/artechive/db`
 
-4. `.env`: `sudo cp /srv/artechive/deploy/.env.example /srv/artechive/deploy/.env`, then fill in `FORGEJO_BOT_TOKEN` and `REVIEW_API_KEY` (helarctos's `LLAMA_SWAP_API_KEY`). The other defaults match the paths above.
+4. `.env`: `install -m 600 /srv/artechive/deploy/.env.example /srv/artechive/deploy/.env`, then fill in `FORGEJO_BOT_TOKEN` and `REVIEW_API_KEY` (helarctos's `LLAMA_SWAP_API_KEY`). The other defaults match the paths above.
 
 5. Start it:
 
@@ -75,7 +89,7 @@ Agents without MCP, such as pi, and people can use `scripts/artechive` (curl and
 ## Updating the service
 
 ```bash
-cd /srv/artechive && sudo git fetch --tags && sudo git checkout v0.2.0
+cd /srv/artechive && git fetch --tags && git checkout v0.2.0
 sudo docker compose -f deploy/compose.yaml up -d --build
 ```
 
