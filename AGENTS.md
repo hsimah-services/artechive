@@ -8,7 +8,7 @@ Artechive is the service that hosts the loft's agent-made artefacts at `https://
 ## Layout
 
 ```
-site/                 gallery (/), Markdown viewer (/md/), removed page, shared style and fonts
+site/                 gallery (/), Markdown viewer (/md/), n8n viewer (/n8n/), removed page, style, fonts
 scripts/validate.sh   artefact rule checks: sh scripts/validate.sh -d DIR [-r retired.json] [slug ...]
 scripts/catalog.sh    builds catalog.json for the gallery: sh scripts/catalog.sh DIR
 sync/sync.sh          artechive-sync: pulls voyagr, validates, publishes atomically
@@ -24,7 +24,7 @@ docs/                 artefact rules (served to agents) and deployment notes
 
 Three containers, defined here in `deploy/compose.yaml` and referenced from space-needle (the-loft):
 
-- **artechive**: nginx with `site/` baked in. It serves `/a/<slug>/` and `catalog.json` from the volume that artechive-sync publishes. A retired slug answers 410 with `site/gone.html`. A folder with only `index.md` redirects to `/md/`.
+- **artechive**: nginx with `site/` baked in. It serves `/a/<slug>/` and `catalog.json` from the volume that artechive-sync publishes. A retired slug answers 410 with `site/gone.html`. A folder with `index.md` redirects to `/md/`, and one with `workflow.json` to `/n8n/`.
 - **artechive-sync**: every 5 minutes it fetches voyagr's `main`. A new commit is checked with `validate.sh`, gets a `catalog.json`, and is swapped in by renaming a symlink. A commit that fails validation is never published, and the last good one stays live. It also refuses to replace live artefacts with an empty tree unless `ALLOW_EMPTY=1`.
 - **artechive-intake**: the MCP (`/mcp`) and REST (`/api/*`) service agents submit through. Each submission runs validate.sh, then lint (`intake/src/lint.ts`, levels from `policy.json`), then the model review (`intake/src/review.ts`, an OpenAI-compatible endpoint, llama-swap on helarctos), one at a time. A pass is committed to voyagr by the bot with the submitter as author, and the commit message records every check's result.
 

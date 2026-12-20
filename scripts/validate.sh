@@ -84,11 +84,41 @@ for slug in $slugs; do
     err "$slug" "this slug was retired (see retired.json) and can't be reused"
   fi
 
-  # Entry file: exactly one of index.html / index.md.
-  if [ -f "$dir/index.html" ] && [ -f "$dir/index.md" ]; then
-    err "$slug" "has both index.html and index.md; keep one entry file"
-  elif [ ! -f "$dir/index.html" ] && [ ! -f "$dir/index.md" ]; then
-    err "$slug" "needs an index.html or index.md"
+  # Entry file: exactly one of index.html (page), index.md (document), workflow.json (n8n).
+  entries=0
+  for e in index.html index.md workflow.json; do [ ! -f "$dir/$e" ] || entries=$((entries + 1)); done
+  if [ "$entries" -gt 1 ]; then
+    err "$slug" "has more than one of index.html, index.md and workflow.json; keep one entry file"
+  elif [ "$entries" -eq 0 ]; then
+    err "$slug" "needs an index.html, index.md or workflow.json"
+  fi
+
+  # n8n workflows are archived, never imported automatically: they must be
+  # inactive, carry no pinned execution data, and reference credentials by name.
+  wf="$dir/workflow.json"
+  if [ -f "$wf" ]; then
+    if ! jq -e 'type == "object"' "$wf" >/dev/null 2>&1; then
+      err "$slug" "workflow.json is not a JSON object"
+    else
+      problems=$(jq -r '
+        [ (if (.nodes | type) == "array" and (.nodes | length) > 0 then empty else "workflow.json needs a non-empty nodes array" end),
+          (if (.connections | type) == "object" then empty else "workflow.json needs a connections object" end),
+          (.nodes // [] | if type == "array" then .[] else empty end
+            | select((.name | type) != "string" or (.type | type) != "string")
+            | "every node needs a name and a type"),
+          (if .active == true then "the workflow must be exported inactive (\"active\": false)" else empty end),
+          (if (.pinData // {}) == {} then empty else "remove pinData: pinned executions can hold real data" end),
+          (.nodes // [] | if type == "array" then .[] else empty end
+            | select(has("credentials")) as $n
+            | $n.credentials | to_entries[]
+            | select((.value | type) != "object" or ((.value | keys) - ["id","name"] | length) > 0 or ((.value.name | type) != "string"))
+            | "node \"\($n.name)\": credential \(.key) must be a reference ({id, name}) only")
+        ] | unique | .[]' "$wf")
+      if [ -n "$problems" ]; then
+        printf '%s\n' "$problems" | while IFS= read -r p; do printf 'ERROR  %s: %s\n' "$slug" "$p"; done
+        errors=$((errors + $(printf '%s\n' "$problems" | wc -l)))
+      fi
+    fi
   fi
 
   # Metadata.
@@ -131,11 +161,12 @@ for slug in $slugs; do
   texts=$(find "$dir" -type f \( -name '*.html' -o -name '*.htm' -o -name '*.css' -o -name '*.js' -o -name '*.mjs' -o -name '*.md' -o -name '*.svg' -o -name '*.json' \))
   if [ -n "$texts" ]; then
     # shellcheck disable=SC2086
-    hits=$(grep -EinH "$EXTERNAL" $texts 2>/dev/null | grep -v "^$dir/vendor/" | cut -c1-160)
+    # workflow.json runs inside n8n, not the browser: lint checks its hosts instead.
+    hits=$(grep -EinH "$EXTERNAL" $texts 2>/dev/null | grep -v -e "^$dir/vendor/" -e "^$dir/workflow.json:" | cut -c1-160)
     [ -z "$hits" ] || err "$slug" "loads from another host (vendor it into the folder instead):
 $hits"
     # shellcheck disable=SC2086
-    hits=$(grep -EinH "$ABSOLUTE" $texts 2>/dev/null | cut -c1-160)
+    hits=$(grep -EinH "$ABSOLUTE" $texts 2>/dev/null | grep -v "^$dir/workflow.json:" | cut -c1-160)
     [ -z "$hits" ] || err "$slug" "uses root-absolute paths (make them relative):
 $hits"
     # shellcheck disable=SC2086

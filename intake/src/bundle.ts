@@ -5,10 +5,10 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-export const KINDS = ['html', 'md'] as const;
+export const KINDS = ['html', 'md', 'n8n'] as const;
 export type Kind = (typeof KINDS)[number];
 
-export const ENTRY: Record<Kind, string> = { html: 'index.html', md: 'index.md' };
+export const ENTRY: Record<Kind, string> = { html: 'index.html', md: 'index.md', n8n: 'workflow.json' };
 
 export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SEGMENT_RE = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
@@ -99,8 +99,9 @@ export function parseBundle(
   if ((KINDS as readonly string[]).includes(kind)) {
     const entry = ENTRY[kind as Kind];
     if (!seen.has(entry)) problems.push(`a ${kind} artefact needs ${entry}`);
-    const other = kind === 'html' ? 'index.md' : 'index.html';
-    if (seen.has(other)) problems.push(`a ${kind} artefact must not also have ${other}`);
+    for (const other of Object.values(ENTRY)) {
+      if (other !== entry && seen.has(other)) problems.push(`a ${kind} artefact must not also have ${other}`);
+    }
   }
   if (bytes > limits.maxBytes) problems.push(`files total ${bytes} bytes; the limit is ${limits.maxBytes}`);
 
