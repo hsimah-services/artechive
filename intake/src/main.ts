@@ -5,6 +5,8 @@ import { loadConfig } from './config.ts';
 import { Store } from './db.ts';
 import { Forgejo } from './forgejo.ts';
 import { createHttpServer } from './http.ts';
+import { lintCheck, loadPolicy } from './lint.ts';
+import { reviewCheck } from './review.ts';
 import { IntakeService, type Check } from './service.ts';
 
 const cfg = loadConfig();
@@ -20,7 +22,9 @@ prune();
 setInterval(prune, 24 * 60 * 60 * 1000).unref();
 
 const forgejo = new Forgejo(cfg.forgejoUrl, cfg.voyagrRepo, cfg.botToken, cfg.voyagrBranch);
-const checks: Check[] = [];
+// Lint first: its errors stop the run before the (slow) model review.
+const checks: Check[] = [lintCheck(await loadPolicy(cfg.policyPath)), reviewCheck(cfg.review)];
+console.log(`review: ${cfg.review.provider === 'none' ? 'off' : `${cfg.review.model} at ${cfg.review.baseUrl}`}`);
 const service = new IntakeService(cfg, forgejo, store, checks);
 const server = createHttpServer(service, new Auth(forgejo, cfg.allowedPermissions));
 

@@ -15,6 +15,7 @@ RUN apk add --no-cache jq coreutils \
 COPY --from=build /src/dist/server.mjs /opt/artechive/intake/server.mjs
 COPY scripts/validate.sh /opt/artechive/scripts/
 COPY docs/artefact-rules.md /opt/artechive/docs/
+COPY intake/policy.json /opt/artechive/policy.json
 ENV NODE_ENV=production NODE_NO_WARNINGS=1
 USER 1003:1003
 EXPOSE 3000

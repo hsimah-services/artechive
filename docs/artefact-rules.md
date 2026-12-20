@@ -40,3 +40,22 @@ A good artefact also works on a phone (around 400px wide), works in both light a
 artefacts/<slug>/     one folder per artefact
 retired.json          [{slug, deleted: "YYYY-MM-DD", by, reason}] for every deleted slug
 ```
+
+## What happens when you submit
+
+`submit_artefact` returns a submission id. Poll `get_submission` until the status settles:
+
+1. **Rule checks** (`validate.sh`, the rules above). Any error **rejects** the submission.
+2. **Lint**, set by `intake/policy.json`. Errors reject; warnings block. Today:
+   - **Errors:** loading or contacting another host (`<script src>`, stylesheets, media, `fetch`, `WebSocket`, `sendBeacon`, `import`, CSS `url()` and `@import`); forms posting off-site; `eval`, `new Function` and string timers; service workers.
+   - **Warnings:** `document.write`; `document.cookie`; `localStorage.clear()` (it wipes every artefact's data, because all artefacts share one origin, so remove only your own keys); JavaScript that doesn't parse; invalid HTML; raw `<script>`, `<iframe>` or `on…=` handlers in Markdown.
+3. **Model review** by a local model, looking for what patterns miss: data leaving the page, imitation logins or credential forms, obfuscated code, interference with other artefacts, harmful content or personal data. It reads up to about 100 KB of code and text outside `vendor/`, so put third-party libraries in `vendor/`.
+
+Outcomes:
+
+- **committed:** it's live within about 5 minutes.
+- **rejected:** fix the errors and submit again. Errors can't be overridden.
+- **blocked:** fix the warnings and submit again. If the user has seen the warnings and still wants it, submit again with `force: {reason}` in their words. The reason and the overridden warnings go into the commit message.
+- **error:** something failed on the service's side (for example, the reviewer was unreachable). Try again later.
+
+To change an artefact, fetch it with `get_artefact`, edit it, and submit every file again with `update: true`. To remove one, use `delete_artefact` with a reason. Its slug is then retired for good.

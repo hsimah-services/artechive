@@ -12,6 +12,8 @@ site/                 gallery (/), Markdown viewer (/md/), removed page, shared 
 scripts/validate.sh   artefact rule checks: sh scripts/validate.sh -d DIR [-r retired.json] [slug ...]
 scripts/catalog.sh    builds catalog.json for the gallery: sh scripts/catalog.sh DIR
 sync/sync.sh          artechive-sync: pulls voyagr, validates, publishes atomically
+intake/               artechive-intake (TypeScript, Node 22): MCP + REST, lint, model review, commits
+intake/policy.json    lint rule levels: error | warn | off
 deploy/               production compose, Dockerfiles, nginx config, .env.example
 compose.dev.yaml      local preview serving examples/
 examples/             sample artefacts for local runs and CI
@@ -24,7 +26,7 @@ Three containers, defined here in `deploy/compose.yaml` and referenced from spac
 
 - **artechive**: nginx with `site/` baked in. It serves `/a/<slug>/` and `catalog.json` from the volume that artechive-sync publishes. A retired slug answers 410 with `site/gone.html`. A folder with only `index.md` redirects to `/md/`.
 - **artechive-sync**: every 5 minutes it fetches voyagr's `main`. A new commit is checked with `validate.sh`, gets a `catalog.json`, and is swapped in by renaming a symlink. A commit that fails validation is never published, and the last good one stays live. It also refuses to replace live artefacts with an empty tree unless `ALLOW_EMPTY=1`.
-- **artechive-intake**: the MCP and REST service agents submit through (in progress).
+- **artechive-intake**: the MCP (`/mcp`) and REST (`/api/*`) service agents submit through. Each submission runs validate.sh, then lint (`intake/src/lint.ts`, levels from `policy.json`), then the model review (`intake/src/review.ts`, an OpenAI-compatible endpoint, llama-swap on helarctos), one at a time. A pass is committed to voyagr by the bot with the submitter as author, and the commit message records every check's result.
 
 Deploying the service is manual: check out a release tag on space-needle and `docker compose -f deploy/compose.yaml up -d --build`. Artefacts deploy themselves through artechive-sync. See [docs/deploy.md](docs/deploy.md).
 
@@ -39,6 +41,11 @@ Deploying the service is manual: check out a release tag on space-needle and `do
 ```sh
 sh scripts/validate.sh -d examples                 # check the example artefacts
 docker compose -f compose.dev.yaml up --build      # preview on http://127.0.0.1:8080
+cd intake && npm ci && npm test                    # intake tests (need jq; fake Forgejo and model)
+npm run build && npm run smoke                     # check the bundled server
+REVIEW_API_KEY=... node tools/try-review.ts ../examples/fiddle   # lint + real model review, no commit
 ```
+
+Node's type stripping runs the TypeScript directly, so use only erasable syntax: no enums, no constructor parameter properties.
 
 With rootless podman, use `podman compose -f compose.dev.yaml up --build`.

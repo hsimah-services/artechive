@@ -32,7 +32,8 @@ export interface Caller {
 /** A check after validate.sh (lint, model review). Errors reject; warnings block unless forced. */
 export interface Check {
   name: 'lint' | 'review';
-  run(input: { bundle: Bundle; dir: string }): Promise<CheckResult>;
+  /** prior: what validate and earlier checks found, for context. */
+  run(input: { bundle: Bundle; dir: string; prior: Finding[] }): Promise<CheckResult>;
 }
 
 export interface CheckResult {
@@ -157,7 +158,7 @@ export class IntakeService {
       if (!findings.some((f) => f.severity === 'error')) {
         for (const check of this.checks) {
           if (check.name === 'review') this.store.update(id, { status: 'reviewing', findings });
-          const r = await check.run({ bundle, dir });
+          const r = await check.run({ bundle, dir, prior: [...findings] });
           findings.push(...r.findings);
           summaries[check.name] = r.summary ?? verdictOf(r.findings);
           if (r.model) model = r.model;
