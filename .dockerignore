@@ -1,6 +1,7 @@
 .git
 .forgejo
 .llms
+.claude
 .tmp
 examples
 intake/node_modules

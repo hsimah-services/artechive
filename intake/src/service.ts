@@ -123,7 +123,7 @@ export class IntakeService {
     }
     if (!existing && args.clobber_slug) throw new UserError(`"${bundle.slug}" doesn't exist, so there is nothing to replace; leave out clobber_slug.`, 404);
 
-    const action: Action = existing ? 'update' : 'add';
+    const action: Action = existing ? 'clobber' : 'add';
     const sub = this.store.create({
       id: newId(),
       submitted_by: caller.login,
@@ -139,11 +139,11 @@ export class IntakeService {
     return sub;
   }
 
-  private async process(id: string, caller: Caller, bundle: Bundle, action: 'add' | 'update', forceReason: string | null) {
+  private async process(id: string, caller: Caller, bundle: Bundle, action: 'add' | 'clobber', forceReason: string | null) {
     let root: string | null = null;
     try {
       this.store.update(id, { status: 'checking' });
-      const created = action === 'update' ? await this.existingCreated(bundle.slug) : today();
+      const created = action === 'clobber' ? await this.existingCreated(bundle.slug) : today();
       const meta = artefactJson(bundle.meta, created, caller.login);
       const retired = await this.retired();
       root = await stage(bundle, meta, retired.text);
@@ -184,7 +184,7 @@ export class IntakeService {
       this.store.update(id, { status: 'committing' });
       const changes = await this.changesFor(bundle, meta);
       if (changes.length === 0) {
-        this.store.update(id, { status: 'error', message: 'Nothing changed: the submission matches what is already published.' });
+        this.store.update(id, { status: 'unchanged', message: `Nothing to commit: the submission matches what is already published at ${this.url(bundle.slug)}.` });
         return;
       }
       const forced = verdict === 'warn' && forceReason ? { by: caller.login, reason: forceReason } : null;

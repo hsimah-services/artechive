@@ -12,7 +12,7 @@
 #
 # submit reads DIR/artefact.json for the metadata (title, description, tags,
 # made_with, prompt) and sends every other file. It waits for the result and
-# exits 0 only when the artefact was committed.
+# exits 0 when the artefact was committed, or was already published as sent.
 
 set -eu
 URL=${ARTECHIVE_URL:-https://artefacts.loft.hsimah.com}
@@ -45,7 +45,7 @@ is_text() {
   esac
 }
 
-# Polls a submission until it settles; prints it; exits 0 if committed.
+# Polls a submission until it settles; prints it; exits 0 if committed or unchanged.
 wait_for() {
   while :; do
     s=$(api GET "/api/submissions/$1")
@@ -56,7 +56,7 @@ wait_for() {
     esac
   done
   printf '%s\n' "$s" | jq .
-  [ "$status" = committed ]
+  [ "$status" = committed ] || [ "$status" = unchanged ]
 }
 
 cmd=${1:-help}

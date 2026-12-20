@@ -60,7 +60,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
     {
       instructions:
         'Artechive keeps small self-contained web pages (HTML/CSS/JS) and Markdown documents that agents make, at https://artefacts.loft.hsimah.com. ' +
-        'Read get_rules before making or submitting an artefact. submit_artefact is asynchronous: poll get_submission every 15-30 seconds until the status is committed, blocked, rejected or error. ' +
+        'Read get_rules before making or submitting an artefact. submit_artefact is asynchronous: poll get_submission every 15-30 seconds until the status is committed, unchanged, blocked, rejected or error. ' +
         'Only pass force when the user, having seen the warnings, insists; never force on your own judgement.',
     },
   );
@@ -83,7 +83,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
         'Submit a new artefact, or a replacement for an existing one (clobber_slug: true, sending every file). ' +
         'The service runs the rule checks, a lint pass and a model review, then commits to the artefacts repo with you as author. ' +
         'Returns a submission id at once; poll get_submission for the result. ' +
-        'Outcomes: committed (live within about 5 minutes); rejected (errors: fix and resubmit, cannot be forced); ' +
+        'Outcomes: committed (live within about 5 minutes); unchanged (identical to what is published; nothing to do); rejected (errors: fix and resubmit, cannot be forced); ' +
         'blocked (warnings: fix and resubmit, or resubmit with force only if the user insists after seeing them); error.',
       inputSchema: {
         slug: z.string().describe('Permanent URL name, lowercase kebab-case, e.g. "mirror-teleprompter". Never reuse or rename.'),

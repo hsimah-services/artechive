@@ -13,6 +13,7 @@ scripts/validate.sh   artefact rule checks: sh scripts/validate.sh -d DIR [-r re
 scripts/catalog.sh    builds catalog.json for the gallery: sh scripts/catalog.sh DIR
 scripts/artechive     CLI over the intake REST API (submit, status, list, get, delete, rules)
 .llms/skills/         the artefact-intake skill agents follow to submit
+.claude/skills/       pointer so Claude Code finds that skill; keep its description in step
 sync/sync.sh          artechive-sync: pulls voyagr, validates, publishes atomically
 intake/               artechive-intake (TypeScript, Node 22): MCP + REST, lint, model review, commits
 intake/policy.json    lint rule levels: error | warn | off
@@ -37,6 +38,14 @@ Deploying the service is manual: check out a release tag on space-needle and `do
 - Containers follow the-loft's baseline: uid 1003, read-only root, `cap_drop: ALL`, no-new-privileges, tmpfs `/tmp`, rotated logs, no host ports (Caddy reaches nginx over `loft-proxy`). Pin images to exact tags.
 - Shell scripts are POSIX `sh` with jq, since they run in Alpine containers. Use `set -o pipefail` wherever a pipe's failure matters.
 - The CI runner (helarctos) has no Docker. Check configs inside pinned images as job containers, never by building images in CI.
+
+## Adding a lint rule
+
+Lint is where quality rules go. Each rule has a level in `intake/policy.json`: `error` (rejects, can't be forced), `warn` (blocks unless forced) or `off`.
+
+- **HTML rules from html-validate** need no code. Turn one on or off under `htmlValidate.rules` ([rule list](https://html-validate.org/rules/)). Every html-validate finding reports at the `html-valid` level.
+- **New rules** go in `intake/src/lint.ts`: call `r.add('rule-name', file, line, message)` from the right place (the JS AST visitor, the HTML, CSS, Markdown or n8n pass), give it a level in `policy.json`, and add a case to `intake/test/lint.test.ts`. Write the message so an agent can act on it: what's wrong and what to do instead.
+- Check the examples still lint clean (`npm test` does), and list the rule in `docs/artefact-rules.md` so agents know about it before they submit.
 
 ## Commands
 

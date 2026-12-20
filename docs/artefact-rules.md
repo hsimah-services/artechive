@@ -64,6 +64,7 @@ retired.json          [{slug, deleted: "YYYY-MM-DD", by, reason}] for every dele
 Outcomes:
 
 - **committed:** it's live within about 5 minutes.
+- **unchanged:** it matches what's already published, so there was nothing to commit.
 - **rejected:** fix the errors and submit again. Errors can't be overridden.
 - **blocked:** fix the warnings and submit again. If the user has seen the warnings and still wants it, submit again with `force: {reason}` in their words. The reason and the overridden warnings go into the commit message.
 - **error:** something failed on the service's side (for example, the reviewer was unreachable). Try again later.

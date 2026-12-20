@@ -178,10 +178,14 @@ describe('intake service', () => {
     assert.match(first.text, /already exists.*clobber_slug: true/);
     const done = await settle(c, (await call(c, 'submit_artefact', { ...args, clobber_slug: true })).json().id);
     assert.equal(done.status, 'committed', JSON.stringify(done));
-    assert.equal(done.action, 'update');
+    assert.equal(done.action, 'clobber');
     assert.ok(!fj.files.has('artefacts/existing/old.css'));
     assert.equal(JSON.parse(fj.files.get('artefacts/existing/artefact.json')!.toString()).created, '2026-01-02');
-    assert.match(fj.commits.at(-1)!.message, /^Update existing:/);
+    assert.match(fj.commits.at(-1)!.message, /^Clobber existing:/);
+    const before = fj.commits.length;
+    const same = await settle(c, (await call(c, 'submit_artefact', { ...args, clobber_slug: true })).json().id);
+    assert.equal(same.status, 'unchanged');
+    assert.equal(fj.commits.length, before);
     await c.close();
   });
 

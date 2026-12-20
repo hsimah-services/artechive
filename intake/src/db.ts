@@ -6,8 +6,8 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Finding, Verdict } from './findings.ts';
 
-export type Status = 'queued' | 'checking' | 'reviewing' | 'committing' | 'committed' | 'blocked' | 'rejected' | 'error';
-export type Action = 'add' | 'update' | 'delete';
+export type Status = 'queued' | 'checking' | 'reviewing' | 'committing' | 'committed' | 'unchanged' | 'blocked' | 'rejected' | 'error';
+export type Action = 'add' | 'clobber' | 'delete';
 
 export interface Submission {
   id: string;

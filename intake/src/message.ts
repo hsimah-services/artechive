@@ -4,7 +4,7 @@
 import { formatFinding, type Finding, type Verdict } from './findings.ts';
 
 export interface SubmitRecord {
-  action: 'add' | 'update';
+  action: 'add' | 'clobber';
   slug: string;
   title: string;
   description: string;
@@ -20,7 +20,7 @@ export interface SubmitRecord {
 }
 
 export function submitMessage(r: SubmitRecord): string {
-  const head = `${r.action === 'add' ? 'Add' : 'Update'} ${r.slug}: ${r.title}`;
+  const head = `${r.action === 'add' ? 'Add' : 'Clobber'} ${r.slug}: ${r.title}`;
   const lines = [head, '', wrap(r.description), ''];
   lines.push(`Submission: ${r.submissionId}`);
   lines.push(`Submitted-by: ${r.submittedBy}`);

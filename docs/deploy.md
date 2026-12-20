@@ -64,7 +64,7 @@ claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp 
   --header "Authorization: Bearer <forgejo token>"
 ```
 
-The skill that tells agents how to use it is in this repo at `.llms/skills/artefact-intake/`. For Claude Code, link it into your skills so it works from any repo:
+The skill that tells agents how to use it is in this repo at `.llms/skills/artefact-intake/`. Claude Code finds it inside this repo through a pointer in `.claude/skills/`. To use it from any repo, link it into your own skills:
 
 ```bash
 ln -s ~/Projects/artechive/.llms/skills/artefact-intake ~/.claude/skills/artefact-intake

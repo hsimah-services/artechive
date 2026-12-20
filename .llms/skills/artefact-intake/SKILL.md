@@ -43,6 +43,7 @@ claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp 
 
 6. **Wait for the result.** Poll `get_submission(id)` every 15–30 seconds. The model review can take a few minutes. (The CLI waits for you.)
    - **committed:** give the user the URL. It's live within about 5 minutes.
+   - **unchanged:** what you sent matches what's already published, so nothing was committed.
    - **rejected:** errors can't be overridden. Fix them and submit again, or explain to the user why it can't be kept.
    - **blocked:** show the user every warning. Fix what you can and resubmit. Only if the user, having seen the warnings, still wants it as it is, resubmit with `force: {reason}`, giving their reason in their words. Never force on your own judgement. The reason and the overridden warnings are recorded in the commit.
    - **error:** a service problem (for example, the reviewer was unreachable). Tell the user and try again later.
