@@ -9,20 +9,23 @@
 <style>
 .hero{background:var(--deep);color:var(--parch);padding-bottom:28px}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.tools input{flex:1 1 260px;min-height:46px;font-size:16px;padding:0 14px;border-radius:6px;border:1px solid #3d5c46;background:#142a1c;color:var(--parch)}
-.tools input::placeholder{color:#a99f7d}
+.tools input{flex:1 1 260px;min-height:46px;font-size:16px;padding:0 14px;border-radius:6px;border:1px solid var(--moss);background:var(--night);color:var(--parch)}
+.tools input::placeholder{color:var(--gold);opacity:.75}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.tags button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #3d5c46;background:transparent;color:var(--parch);cursor:pointer;font-size:14px}
+.tags button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--moss);background:transparent;color:var(--sprout);cursor:pointer;font-size:14px}
 .tags button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:var(--deep);font-weight:600}
 main .wrap{padding-block:28px 56px}
 .count{color:var(--soft);font-size:14px;margin:0 0 14px}
 ul.list{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-.card{display:flex;flex-direction:column;gap:6px;height:100%;padding:16px 18px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:inherit;text-decoration:none}
-.card:hover{border-color:var(--acc)}
-.card h2{margin:0;font-size:22px;color:var(--ink)}
-.card p{margin:0;color:var(--soft);font-size:15px}
-.card .meta{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--soft)}
-.card .meta .kind{font-weight:600;color:var(--acc)}
+.card{display:flex;flex-direction:column;gap:6px;height:100%;padding:16px 18px;border-radius:8px;background:var(--forest);border:1px solid var(--moss);color:var(--parch);text-decoration:none}
+.card:hover{border-color:var(--gold)}
+.card h2{margin:0;font-size:22px;color:var(--parch)}
+.card p{margin:0;color:#d9cfae;font-size:15px}
+.card .meta{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--gold)}
+.card .meta .tag{color:var(--sprout)}
+.card .kind{font-weight:600;padding:2px 8px;border-radius:10px;background:var(--leaf);color:var(--forest)}
+.card .kind.md{background:var(--gold)}
+.card .kind.n8n{background:var(--plum);color:var(--parch)}
 .empty{padding:40px 0;color:var(--soft)}
 </style>
 </head>
@@ -77,8 +80,8 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-c
       : `${rows.length} of ${all.length} artefact${all.length === 1 ? '' : 's'}`;
     $('list').innerHTML = rows.map(a => `<li><a class="card" href="${esc(a.url)}">
       <h2>${esc(a.title)}</h2><p>${esc(a.description)}</p>
-      <span class="meta"><span class="kind">${({ md: 'document', n8n: 'n8n workflow' })[a.kind] || 'page'}</span>
-      <span>${esc(fmt(a.created))}</span>${a.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</span></a></li>`).join('');
+      <span class="meta"><span class="kind ${a.kind === 'md' || a.kind === 'n8n' ? a.kind : 'html'}">${({ md: 'document', n8n: 'n8n workflow' })[a.kind] || 'page'}</span>
+      <span>${esc(fmt(a.created))}</span>${a.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</span></a></li>`).join('');
     const tags = [...new Set(all.flatMap(a => a.tags))].sort();
     $('tags').innerHTML = tags.map(t => `<button type="button" data-tag="${esc(t)}" aria-pressed="${t === state.tag}">${esc(t)}</button>`).join('');
     const p = new URLSearchParams();
