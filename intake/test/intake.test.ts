@@ -170,13 +170,13 @@ describe('intake service', () => {
     await c.close();
   });
 
-  test('needs update: true to replace, then keeps created and removes dropped files', async () => {
+  test('needs clobber_slug: true to replace, then keeps created and removes dropped files', async () => {
     const c = await mcp();
     const args = { slug: 'existing', kind: 'html', meta, files: [{ path: 'index.html', content: page('new') }] };
     const first = await call(c, 'submit_artefact', args);
     assert.ok(first.isError);
-    assert.match(first.text, /already exists.*update: true/);
-    const done = await settle(c, (await call(c, 'submit_artefact', { ...args, update: true })).json().id);
+    assert.match(first.text, /already exists.*clobber_slug: true/);
+    const done = await settle(c, (await call(c, 'submit_artefact', { ...args, clobber_slug: true })).json().id);
     assert.equal(done.status, 'committed', JSON.stringify(done));
     assert.equal(done.action, 'update');
     assert.ok(!fj.files.has('artefacts/existing/old.css'));

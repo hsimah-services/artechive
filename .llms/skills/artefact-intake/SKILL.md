@@ -49,5 +49,5 @@ claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp 
 
 ## Changing or removing one
 
-- **Update:** `get_artefact(slug)` (or `scripts/artechive get SLUG DIR`), edit it, then submit **every** file again with `update: true` (`--update`). The folder is replaced as a whole and its `created` date is kept.
+- **Update:** `get_artefact(slug)` (or `scripts/artechive get SLUG DIR`), edit it, then submit **every** file again with `clobber_slug: true` (`--clobber-slug`). The folder is replaced as a whole and its `created` date is kept.
 - **Delete:** only when the user asks. `delete_artefact(slug, reason)`. The slug is retired for good, and its URL says "removed" with the reason. A maintainer can undo it with a git revert.

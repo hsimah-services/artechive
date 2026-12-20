@@ -4,7 +4,7 @@
 #
 #   export ARTECHIVE_TOKEN=<your Forgejo token, scope read:user>
 #   artechive rules
-#   artechive submit DIR [--slug SLUG] [--kind html|md|n8n] [--update] [--force "REASON"]
+#   artechive submit DIR [--slug SLUG] [--kind html|md|n8n] [--clobber-slug] [--force "REASON"]
 #   artechive status ID
 #   artechive list [QUERY]
 #   artechive get SLUG [OUTDIR]
@@ -68,16 +68,16 @@ case "$cmd" in
 
   submit)
     need_token
-    [ $# -ge 1 ] || die "usage: artechive submit DIR [--slug SLUG] [--kind KIND] [--update] [--force REASON]"
+    [ $# -ge 1 ] || die "usage: artechive submit DIR [--slug SLUG] [--kind KIND] [--clobber-slug] [--force REASON]"
     dir=${1%/}; shift
     [ -d "$dir" ] || die "no folder $dir"
     [ -f "$dir/artefact.json" ] || die "$dir/artefact.json is missing (title, description, tags, made_with, prompt)"
-    slug=$(basename "$dir"); kind=; update=false; force=
+    slug=$(basename "$dir"); kind=; clobber=false; force=
     while [ $# -gt 0 ]; do
       case "$1" in
         --slug) slug=$2; shift 2 ;;
         --kind) kind=$2; shift 2 ;;
-        --update) update=true; shift ;;
+        --clobber-slug) clobber=true; shift ;;
         --force) force=$2; shift 2 ;;
         *) die "unknown option $1" ;;
       esac
@@ -96,11 +96,11 @@ case "$cmd" in
         base64 < "$dir/$f" | tr -d '\n' | jq -R --arg path "$f" '{path: $path, content: ., encoding: "base64"}'
       fi >> "$files"
     done
-    jq -n --arg slug "$slug" --arg kind "$kind" --argjson update "$update" --arg force "$force" \
+    jq -n --arg slug "$slug" --arg kind "$kind" --argjson clobber "$clobber" --arg force "$force" \
       --slurpfile meta "$dir/artefact.json" --slurpfile files "$files" '
       {slug: $slug, kind: $kind, files: $files,
        meta: ($meta[0] | {title, description, tags, made_with, prompt} | with_entries(select(.value != null)))}
-      + (if $update then {update: true} else {} end)
+      + (if $clobber then {clobber_slug: true} else {} end)
       + (if $force != "" then {force: {reason: $force}} else {} end)' > "$body"
 
     resp=$(api POST /api/submissions "$body") || exit 1

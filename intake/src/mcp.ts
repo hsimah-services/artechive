@@ -80,7 +80,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
     {
       title: 'Submit an artefact',
       description:
-        'Submit a new artefact, or a replacement for an existing one (update: true, sending every file). ' +
+        'Submit a new artefact, or a replacement for an existing one (clobber_slug: true, sending every file). ' +
         'The service runs the rule checks, a lint pass and a model review, then commits to the artefacts repo with you as author. ' +
         'Returns a submission id at once; poll get_submission for the result. ' +
         'Outcomes: committed (live within about 5 minutes); rejected (errors: fix and resubmit, cannot be forced); ' +
@@ -92,7 +92,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
           .describe('"html" needs index.html; "md" needs index.md (opens in the Markdown viewer); "n8n" needs workflow.json, an n8n export (archived, never run)'),
         meta: metaSchema.describe('Becomes artefact.json; do not send artefact.json as a file'),
         files: z.array(fileSchema).describe('Every file of the artefact'),
-        update: z.boolean().optional().describe('true to replace an existing artefact with this slug'),
+        clobber_slug: z.boolean().optional().describe('true to replace the existing artefact with this slug; its whole folder is overwritten'),
         force: z
           .object({ reason: z.string().describe("The user's reason for overriding the warnings, in their words") })
           .optional()
@@ -131,7 +131,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
     'get_artefact',
     {
       title: 'Get an artefact',
-      description: 'An artefact\'s metadata and files as committed, e.g. to change it and resubmit with update: true. vendor/ files are listed without content unless include_vendor is set.',
+      description: 'An artefact\'s metadata and files as committed, e.g. to change it and resubmit with clobber_slug: true. vendor/ files are listed without content unless include_vendor is set.',
       inputSchema: {
         slug: z.string(),
         include_vendor: z.boolean().optional(),

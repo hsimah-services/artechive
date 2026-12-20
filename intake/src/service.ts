@@ -49,7 +49,7 @@ export interface SubmitArgs {
   meta: Meta;
   files: InFile[];
   /** Must be true to replace an artefact that already exists. */
-  update?: boolean;
+  clobber_slug?: boolean;
   force?: { reason: string };
 }
 
@@ -118,10 +118,10 @@ export class IntakeService {
       throw new UserError(`slug "${bundle.slug}" was deleted and retired; it can't be reused. Pick another slug.`);
     }
     const existing = await this.forgejo.listFolder(`artefacts/${bundle.slug}`);
-    if (existing && !args.update) {
-      throw new UserError(`"${bundle.slug}" already exists. To replace it, submit again with update: true (send every file; the folder is replaced as a whole).`, 409);
+    if (existing && !args.clobber_slug) {
+      throw new UserError(`"${bundle.slug}" already exists. To replace it, submit again with clobber_slug: true (send every file; the folder is replaced as a whole).`, 409);
     }
-    if (!existing && args.update) throw new UserError(`"${bundle.slug}" doesn't exist, so there is nothing to update; leave out update.`, 404);
+    if (!existing && args.clobber_slug) throw new UserError(`"${bundle.slug}" doesn't exist, so there is nothing to replace; leave out clobber_slug.`, 404);
 
     const action: Action = existing ? 'update' : 'add';
     const sub = this.store.create({

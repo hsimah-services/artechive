@@ -68,4 +68,4 @@ Outcomes:
 - **blocked:** fix the warnings and submit again. If the user has seen the warnings and still wants it, submit again with `force: {reason}` in their words. The reason and the overridden warnings go into the commit message.
 - **error:** something failed on the service's side (for example, the reviewer was unreachable). Try again later.
 
-To change an artefact, fetch it with `get_artefact`, edit it, and submit every file again with `update: true`. To remove one, use `delete_artefact` with a reason. Its slug is then retired for good.
+To change an artefact, fetch it with `get_artefact`, edit it, and submit every file again with `clobber_slug: true`. To remove one, use `delete_artefact` with a reason. Its slug is then retired for good.
