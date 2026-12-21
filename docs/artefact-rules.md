@@ -32,7 +32,7 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
    | `prompt` | no | The original ask, in a sentence or two, without personal details |
    | `submitted_by` | no | Set by the intake service: the Forgejo user who submitted it |
 
-Artechive draws a dismissable top bar over every HTML artefact's page, with a link back to the library and the details from `artefact.json`. It lives in a shadow root and is added through a `<script>` just after `<head>`, so keep a `<head>` tag and don't rely on being the only script on the page. People can hide it, one artefact at a time.
+Artechive puts a small logo button in the top-right corner of every HTML artefact's page (about 42px square, 10px from the edges). Hovering or tapping it opens a menu with a link back to the library and the details from `artefact.json`. It lives in a shadow root and is added through a `<script>` just after `<head>`, so keep a `<head>` tag, don't rely on being the only script on the page, and avoid putting essential controls in that corner. People can hide it, one artefact at a time.
 
 A good artefact also works on a phone (around 400px wide), works in both light and dark mode, and starts with useful sample content rather than a blank screen.
 
