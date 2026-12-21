@@ -9,7 +9,7 @@ Artechive is the service that hosts the loft's agent-made artefacts at `https://
 
 ```
 site/                 gallery (/), Markdown viewer (/md/), n8n viewer (/n8n/), agents page (/agents/, /llms.txt),
-                      library button (bar.js), removed page, style, fonts
+                      library button (bar.js), theme.css, icons, removed page, style, fonts
 scripts/validate.sh   artefact rule checks: sh scripts/validate.sh -d DIR [-r retired.json] [slug ...]
 scripts/catalog.sh    builds catalog.json for the gallery: sh scripts/catalog.sh DIR
 scripts/artechive     CLI over the intake REST API (submit, status, list, get, delete, rules)

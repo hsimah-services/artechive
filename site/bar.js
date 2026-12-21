@@ -7,7 +7,8 @@
 // one in ?src=). It draws only on an artefact's own page, never inside a frame,
 // and lives in a shadow root so neither side's CSS reaches the other. Hiding it
 // is remembered per artefact in localStorage, and an artefact can leave it out
-// altogether with "hide_library_button": true in its artefact.json.
+// altogether with "hide_library_button": true in its artefact.json. It also
+// gives the page artechive's tab icon when the artefact doesn't set one.
 (() => {
   if (window.__artechiveBar) return;
   window.__artechiveBar = true;
@@ -26,6 +27,17 @@
     if (m && !/^\/[^/]+\/[^/]+\/(index\.html?)?$/.test(location.pathname)) return;
   }
   if (!m) return;
+
+  // The tab icon: artechive's, unless the artefact declares its own. Done
+  // before any of the checks below, so it applies even when the button is hidden.
+  if (!document.querySelector('link[rel~="icon" i]')) {
+    const icon = document.createElement('link');
+    icon.rel = 'icon';
+    icon.type = 'image/svg+xml';
+    icon.href = '/favicon.svg';
+    document.head.append(icon);
+  }
+
   const slug = m[1] || null;
   const preview = !!m[2];
   const base = m[0];

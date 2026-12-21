@@ -38,6 +38,7 @@ Setup for other harnesses (Codex, pi and more) is at `https://artefacts.loft.hsi
    - Remove anything that needs a server or another host. If the page can't work without one, tell the user it doesn't fit artechive.
    - Strip secrets, tokens and personal details from the content and the sample data.
    - **Keep the top-right corner clear.** Artechive puts its logo button there on every HTML page: a 42px square, 10px in from the top and right edges, fixed while scrolling. Don't put buttons, controls or anything the user must read in the top-right 60×60px. Pad a top bar on the right, or put its actions on the left. If the page really needs the whole screen (a kiosk, a teleprompter, a game), set `hide_library_button: true` in `meta` instead.
+   - **Tab icon (optional):** pages without one get artechive's icon automatically. To use your own, put the file in the folder and link it relatively, e.g. `<link rel="icon" href="./icon.svg">`.
    - **Theme (optional):** to match the library's look, copy `https://artefacts.loft.hsimah.com/theme.css` into the folder as `artechive-theme.css`, link it with `<link rel="stylesheet" href="./artechive-theme.css">` and use its variables (`--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--warn`, and the palette colours). It sets colours and fonts only, and handles light and dark. Don't link to `/theme.css` directly: artefacts must stay self-contained.
    - Otherwise leave the look and behaviour alone. Intake isn't a redesign; if you fix something clearly broken, say so.
 

@@ -35,6 +35,8 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
 
 **Keep the top-right corner clear.** Artechive puts a small logo button in the top-right corner of every HTML artefact's page: 42px square, 10px from the top and right edges, fixed while scrolling. Hovering or tapping it opens a menu with a link back to the library and the details from `artefact.json`. Don't put controls or anything people must read in the top-right 60×60px. If a page truly needs the whole screen, set `"hide_library_button": true` in `artefact.json`. The button lives in a shadow root and is added through a `<script>` just after `<head>`, so keep a `<head>` tag and don't rely on being the only script on the page. People can also hide it themselves, one artefact at a time.
 
+**Tab icon.** A page that doesn't declare `<link rel="icon">` gets artechive's icon. To use your own, keep the file in your folder and link it relatively (`<link rel="icon" href="./icon.svg">`).
+
 **Theme (optional).** To match the library's look, copy `https://artefacts.loft.hsimah.com/theme.css` into your folder (for example as `artechive-theme.css`), link it relatively, and use its variables: `--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--on-deep`, `--warn`, the palette colours (`--night`, `--forest`, `--moss`, `--fern`, `--leaf`, `--sprout`, `--parch`, `--gold`, `--bark`, `--plum`), `--sans` and `--mono`. It sets colours and font stacks only, and follows light and dark mode. Copy it rather than linking to `/theme.css`, so the artefact stays self-contained.
 
 A good artefact also works on a phone (around 400px wide), works in both light and dark mode, and starts with useful sample content rather than a blank screen.
