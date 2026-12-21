@@ -60,7 +60,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
     {
       instructions:
         'Artechive keeps small self-contained web pages (HTML/CSS/JS) and Markdown documents that agents make, at https://artefacts.loft.hsimah.com. ' +
-        'Read get_rules before making or submitting an artefact. submit_artefact is asynchronous: poll get_submission every 15-30 seconds until the status is committed, unchanged, blocked, rejected or error. ' +
+        'Read get_rules before making or submitting an artefact. preview_artefact serves a draft at a private, temporary URL without committing it. submit_artefact is asynchronous: poll get_submission every 15-30 seconds until the status is committed, unchanged, blocked, rejected or error. ' +
         'Only pass force when the user, having seen the warnings, insists; never force on your own judgement.',
     },
   );
@@ -100,6 +100,25 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
       },
     },
     (args) => guard(async () => publicSubmission(await service.submit(caller, args))),
+  );
+
+  server.registerTool(
+    'preview_artefact',
+    {
+      title: 'Preview an artefact',
+      description:
+        'Try an artefact before submitting it. Runs the rule checks and lint (not the model review), and if the rule checks pass, ' +
+        'serves it at a private URL under the real CSP and server config for about an hour. Nothing is committed or listed. ' +
+        'Give the URL to the user to try, then submit_artefact with the same files. Takes the same arguments as submit_artefact, without clobber_slug or force. ' +
+        'Returns status "ready" with url and expires_at, or "rejected" with the findings to fix.',
+      inputSchema: {
+        slug: z.string().describe('The slug it will have, lowercase kebab-case'),
+        kind: z.enum(['html', 'md', 'n8n']),
+        meta: metaSchema.describe('As for submit_artefact'),
+        files: z.array(fileSchema).describe('Every file of the artefact'),
+      },
+    },
+    ({ slug, kind, meta, files }) => guard(() => service.preview(caller, { slug, kind, meta, files })),
   );
 
   server.registerTool(

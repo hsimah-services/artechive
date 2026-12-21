@@ -79,13 +79,13 @@ claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp 
   --header "Authorization: Bearer <forgejo token>"
 ```
 
-The skill that tells agents how to use it is in this repo at `.llms/skills/artefact-intake/`. Claude Code finds it inside this repo through a pointer in `.claude/skills/`. To use it from any repo, link it into your own skills:
+`https://artefacts.loft.hsimah.com/agents/` (and `/llms.txt`) has the setup for every harness, and serves the skill at `/skills/artefact-intake/SKILL.md` and the CLI at `/skills/artechive`, both baked into the image from this repo. The skill that tells agents how to use it is in this repo at `.llms/skills/artefact-intake/`. Claude Code finds it inside this repo through a pointer in `.claude/skills/`. To use it from any repo, link it into your own skills:
 
 ```bash
 ln -s ~/Projects/artechive/.llms/skills/artefact-intake ~/.claude/skills/artefact-intake
 ```
 
-Agents without MCP, such as pi, and people can use `scripts/artechive` (curl and jq), with `ARTECHIVE_TOKEN` set to the same token: `artechive submit DIR`, `status ID`, `list`, `get SLUG [DIR]`, `delete SLUG REASON`, `rules`. It wraps the REST mirror. `GET /api/rules` is public: it needs no token, so an agent can read the rules before anyone has set one up, and it serves the same text as `docs/artefact-rules.md`. Every other route takes the same `Authorization: Bearer` header as MCP and answers 401 without it: `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`.
+Agents without MCP, such as pi, and people can use `scripts/artechive` (curl and jq), with `ARTECHIVE_TOKEN` set to the same token: `artechive preview DIR`, `submit DIR`, `status ID`, `list`, `get SLUG [DIR]`, `delete SLUG REASON`, `rules`. It wraps the REST mirror. `GET /api/rules` is public: it needs no token, so an agent can read the rules before anyone has set one up, and it serves the same text as `docs/artefact-rules.md`. Every other route takes the same `Authorization: Bearer` header as MCP and answers 401 without it: `POST /api/previews`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`.
 
 ## Updating the service
 
@@ -95,6 +95,10 @@ sudo docker compose -f deploy/compose.yaml up -d --build
 ```
 
 Roll back by checking out the previous tag and running the same command.
+
+## Previews
+
+`preview_artefact` writes to the `previews` volume, which artechive-intake mounts read-write at `/previews` and nginx mounts read-only at `/srv/preview`, serving it at `/preview/<token>/`. Caddy needs no change: `/preview/` falls through to nginx with the rest of the site. Intake removes previews after `PREVIEW_TTL_MINUTES` (default 60) and allows at most `MAX_PREVIEWS` (default 50) at once. The volume is disposable: `docker volume rm artechive_previews` while the stack is down clears it.
 
 ## Artefacts
 

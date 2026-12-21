@@ -26,6 +26,10 @@ const forgejo = new Forgejo(cfg.forgejoUrl, cfg.voyagrRepo, cfg.botToken, cfg.vo
 const checks: Check[] = [lintCheck(await loadPolicy(cfg.policyPath)), reviewCheck(cfg.review)];
 console.log(`review: ${cfg.review.provider === 'none' ? 'off' : `${cfg.review.model} at ${cfg.review.baseUrl}`}`);
 const service = new IntakeService(cfg, forgejo, store, checks);
+// Previews last PREVIEW_TTL_MINUTES; sweep them every minute.
+const sweep = () => service.sweepPreviews().then((n) => n && console.log(`removed ${n} expired preview(s)`), (e) => console.error('preview sweep:', e));
+void sweep();
+setInterval(sweep, 60 * 1000).unref();
 const server = createHttpServer(service, new Auth(forgejo, cfg.allowedPermissions));
 
 server.listen(cfg.port, () => {

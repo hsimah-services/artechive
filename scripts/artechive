@@ -4,6 +4,7 @@
 #
 #   export ARTECHIVE_TOKEN=<your Forgejo token, scope read:user>
 #   artechive rules
+#   artechive preview DIR [--slug SLUG] [--kind html|md|n8n]
 #   artechive submit DIR [--slug SLUG] [--kind html|md|n8n] [--clobber-slug] [--force "REASON"]
 #   artechive status ID
 #   artechive list [QUERY]
@@ -13,6 +14,8 @@
 # submit reads DIR/artefact.json for the metadata (title, description, tags,
 # made_with, prompt) and sends every other file. It waits for the result and
 # exits 0 when the artefact was committed, or was already published as sent.
+# preview takes the same folder, commits nothing, and prints a private URL
+# that serves it for an hour (exit 0), or the findings that stopped it.
 
 set -eu
 URL=${ARTECHIVE_URL:-https://artefacts.loft.hsimah.com}
@@ -66,9 +69,9 @@ case "$cmd" in
     curl -fsS "$URL/api/rules"
     ;;
 
-  submit)
+  submit|preview)
     need_token
-    [ $# -ge 1 ] || die "usage: artechive submit DIR [--slug SLUG] [--kind KIND] [--clobber-slug] [--force REASON]"
+    [ $# -ge 1 ] || die "usage: artechive $cmd DIR [--slug SLUG] [--kind KIND]$([ "$cmd" = submit ] && echo ' [--clobber-slug] [--force REASON]')"
     dir=${1%/}; shift
     [ -d "$dir" ] || die "no folder $dir"
     [ -f "$dir/artefact.json" ] || die "$dir/artefact.json is missing (title, description, tags, made_with, prompt)"
@@ -77,8 +80,8 @@ case "$cmd" in
       case "$1" in
         --slug) slug=$2; shift 2 ;;
         --kind) kind=$2; shift 2 ;;
-        --clobber-slug) clobber=true; shift ;;
-        --force) force=$2; shift 2 ;;
+        --clobber-slug) [ "$cmd" = submit ] || die "--clobber-slug is for submit"; clobber=true; shift ;;
+        --force) [ "$cmd" = submit ] || die "--force is for submit"; force=$2; shift 2 ;;
         *) die "unknown option $1" ;;
       esac
     done
@@ -103,6 +106,13 @@ case "$cmd" in
       + (if $clobber then {clobber_slug: true} else {} end)
       + (if $force != "" then {force: {reason: $force}} else {} end)' > "$body"
 
+    if [ "$cmd" = preview ]; then
+      resp=$(api POST /api/previews "$body") || exit 1
+      printf '%s\n' "$resp" | jq .
+      [ "$(printf '%s' "$resp" | jq -r .status)" = ready ] || exit 1
+      printf 'preview: %s\n' "$(printf '%s' "$resp" | jq -r .url)" >&2
+      exit 0
+    fi
     resp=$(api POST /api/submissions "$body") || exit 1
     id=$(printf '%s' "$resp" | jq -r .id)
     printf 'submitted %s as %s\n' "$slug" "$id" >&2
@@ -153,7 +163,7 @@ case "$cmd" in
     ;;
 
   help|-h|--help)
-    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   *)
     die "unknown command $cmd (try: artechive help)"

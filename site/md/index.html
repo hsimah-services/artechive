@@ -28,15 +28,16 @@ article hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 </div></header>
 <article id="doc"><p>Loading…</p></article>
 <script src="/md/marked.umd.js"></script>
+<script src="/bar.js" data-inline defer></script>
 <script>
 {
   const doc = document.getElementById('doc');
   const src = new URLSearchParams(location.search).get('src') || '';
 
-  // Only render markdown that lives inside an artefact folder on this host.
-  const ok = /^\/a\/[a-z0-9]+(-[a-z0-9]+)*\/[^?#]*\.md$/.test(src) && !src.includes('..');
+  // Only render markdown that lives inside an artefact (or preview) folder on this host.
+  const ok = /^\/(a\/[a-z0-9]+(-[a-z0-9]+)*|preview\/[a-f0-9]{32})\/[^?#]*\.md$/.test(src) && !src.includes('..');
   if (!ok) {
-    doc.innerHTML = '<p class="err">This viewer only opens <code>.md</code> files under <code>/a/&lt;slug&gt;/</code>.</p>';
+    doc.innerHTML = '<p class="err">This viewer only opens <code>.md</code> files under <code>/a/&lt;slug&gt;/</code> or <code>/preview/&lt;token&gt;/</code>.</p>';
   } else {
     fetch(src).then(r => { if (!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r.text(); })
       .then(text => {

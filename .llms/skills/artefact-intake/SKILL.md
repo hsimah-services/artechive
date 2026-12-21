@@ -9,8 +9,8 @@ Artefacts are submitted to the artechive intake service, which checks them, has 
 
 ## How to reach the service
 
-- **MCP** (preferred): tools `get_rules`, `submit_artefact`, `get_submission`, `list_artefacts`, `get_artefact` and `delete_artefact` from the `artechive` server. If they aren't available, tell the user how to add the server (below) or use the CLI.
-- **CLI**: `scripts/artechive` in the artechive repo (curl and jq). It needs `ARTECHIVE_TOKEN` set to the user's Forgejo token. Run `scripts/artechive help` to see the commands.
+- **MCP** (preferred): tools `get_rules`, `preview_artefact`, `submit_artefact`, `get_submission`, `list_artefacts`, `get_artefact` and `delete_artefact` from the `artechive` server. If they aren't available, tell the user how to add the server (below) or use the CLI.
+- **CLI**: `artechive` (curl and jq). It's `scripts/artechive` in the artechive repo, or download it from `https://artefacts.loft.hsimah.com/skills/artechive`. It needs `ARTECHIVE_TOKEN` set to the user's Forgejo token. Run `artechive help` to see the commands.
 
 Adding the MCP server to Claude Code (the user runs this, with their own token, which needs only the `read:user` scope):
 
@@ -18,9 +18,11 @@ Adding the MCP server to Claude Code (the user runs this, with their own token, 
 claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp --header "Authorization: Bearer <forgejo token>"
 ```
 
+Setup for other harnesses (Codex, pi and more) is at `https://artefacts.loft.hsimah.com/agents/`, and as plain text at `/llms.txt`.
+
 ## Steps
 
-1. **Read the rules** with `get_rules` (or `scripts/artechive rules`). They are short, and they decide whether a submission passes.
+1. **Read the rules** with `get_rules` (or `artechive rules`). They are short, and they decide whether a submission passes.
 
 2. **Find the source.**
    - **Pasted HTML, Markdown or workflow JSON:** use it as given.
@@ -39,9 +41,11 @@ claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp 
 
 4. **Name and describe it.** Pick a short kebab-case slug that says what it does (`mirror-teleprompter`, not `tool-1`). Slugs are permanent URLs and deleted slugs are retired, so confirm the slug with the user unless it's obvious. Check `list_artefacts` for clashes and reuse existing tags. Write `meta`: `title`, `description` (what it does and when you'd use it), `tags`, `made_with` (e.g. "Claude"), and `prompt` (the original ask, without personal details). The service writes `artefact.json` and the date.
 
-5. **Submit** with `submit_artefact({slug, kind, meta, files})`. Each file is `{path, content}`; binary files take `encoding: "base64"`. With the CLI, put the files and an `artefact.json` holding the meta in a folder, then run `scripts/artechive submit DIR`.
+5. **Preview it** when the user wants to try it first, or when you're unsure it works under the real server: `preview_artefact({slug, kind, meta, files})` (or `artechive preview DIR`). It runs the rule checks and lint, not the model review, and serves the artefact at a private URL for about an hour without committing anything. Give the user the URL, fix what they or the findings point out, then submit the same files.
 
-6. **Wait for the result.** Poll `get_submission(id)` every 15–30 seconds. The model review can take a few minutes. (The CLI waits for you.)
+6. **Submit** with `submit_artefact({slug, kind, meta, files})`. Each file is `{path, content}`; binary files take `encoding: "base64"`. With the CLI, put the files and an `artefact.json` holding the meta in a folder, then run `artechive submit DIR`.
+
+7. **Wait for the result.** Poll `get_submission(id)` every 15–30 seconds. The model review can take a few minutes. (The CLI waits for you.)
    - **committed:** give the user the URL. It's live within about 5 minutes.
    - **unchanged:** what you sent matches what's already published, so nothing was committed.
    - **rejected:** errors can't be overridden. Fix them and submit again, or explain to the user why it can't be kept.
@@ -50,5 +54,5 @@ claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp 
 
 ## Changing or removing one
 
-- **Update:** `get_artefact(slug)` (or `scripts/artechive get SLUG DIR`), edit it, then submit **every** file again with `clobber_slug: true` (`--clobber-slug`). The folder is replaced as a whole and its `created` date is kept.
+- **Update:** `get_artefact(slug)` (or `artechive get SLUG DIR`), edit it, then submit **every** file again with `clobber_slug: true` (`--clobber-slug`). The folder is replaced as a whole and its `created` date is kept.
 - **Delete:** only when the user asks. `delete_artefact(slug, reason)`. The slug is retired for good, and its URL says "removed" with the reason. A maintainer can undo it with a git revert.

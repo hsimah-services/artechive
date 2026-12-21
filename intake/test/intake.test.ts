@@ -1,6 +1,8 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
+import { mkdtempSync, existsSync, readFileSync, readdirSync, rmSync, utimesSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -74,6 +76,8 @@ describe('intake service', () => {
   let server: Server;
   let base = '';
   let store: Store;
+  let service: IntakeService;
+  const previewDir = join(mkdtempSync(join(tmpdir(), 'intake-test-')), 'previews');
   // A stand-in for lint/review: warns when the page says WARNME.
   const check: Check = {
     name: 'review',
@@ -100,17 +104,21 @@ describe('intake service', () => {
       botToken: 'bot-token', botName: 'artechive-bot', botEmail: 'bot@test', dbPath: ':memory:',
       scriptsDir: `${repoRoot}/scripts`, rulesPath: `${repoRoot}/docs/artefact-rules.md`, policyPath: '', catalogUrl: '',
       maxBundleBytes: 1024 * 1024, maxFiles: 50, retentionDays: 180, allowedPermissions: ['write', 'admin', 'owner'],
+      previewDir, previewTtlMinutes: 60, maxPreviews: 3,
       review: { provider: 'none', baseUrl: '', apiKey: '', model: '', fallbackModel: '', timeoutMs: 1000, maxChars: 1000 },
     };
     store = new Store(':memory:');
     const forgejo = new Forgejo(cfg.forgejoUrl, cfg.voyagrRepo, cfg.botToken, cfg.voyagrBranch);
-    server = createHttpServer(new IntakeService(cfg, forgejo, store, [check]), new Auth(forgejo, cfg.allowedPermissions));
+    // The stand-in check plays lint here too, so previews (which run only lint) see its warnings.
+    service = new IntakeService(cfg, forgejo, store, [{ ...check, name: 'lint' }, check]);
+    server = createHttpServer(service, new Auth(forgejo, cfg.allowedPermissions));
     await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   after(async () => {
     server.close();
     await fj.stop();
+    rmSync(join(previewDir, '..'), { recursive: true, force: true });
   });
 
   async function mcp(token = 'alice-token') {
@@ -132,10 +140,10 @@ describe('intake service', () => {
     throw new Error('submission never settled');
   }
 
-  test('lists the six tools', async () => {
+  test('lists the seven tools', async () => {
     const c = await mcp();
     const { tools } = await c.listTools();
-    assert.deepEqual(tools.map((t) => t.name).sort(), ['delete_artefact', 'get_artefact', 'get_rules', 'get_submission', 'list_artefacts', 'submit_artefact']);
+    assert.deepEqual(tools.map((t) => t.name).sort(), ['delete_artefact', 'get_artefact', 'get_rules', 'get_submission', 'list_artefacts', 'preview_artefact', 'submit_artefact']);
     assert.match((await call(c, 'get_rules', {})).text, /# Artefact rules/);
     await c.close();
   });
@@ -286,5 +294,56 @@ describe('intake service', () => {
     assert.equal(a.meta.submitted_by, 'alice');
     assert.deepEqual(a.files.map((f: { path: string }) => f.path), ['index.md']);
     assert.equal(a.url, 'https://artefacts.test/a/notes/');
+  });
+
+  test('previews without committing, at an unguessable URL', async () => {
+    const c = await mcp();
+    const before = fj.commits.length;
+    const p = (await call(c, 'preview_artefact', { slug: 'draft', kind: 'html', meta, files: [{ path: 'index.html', content: page('draft WARNME') }, { path: 'app.js', content: 'console.log(1)' }] })).json();
+    assert.equal(p.status, 'ready', JSON.stringify(p));
+    const m = /^https:\/\/artefacts\.test\/preview\/([a-f0-9]{32})\/$/.exec(p.url);
+    assert.ok(m, p.url);
+    assert.ok(Date.parse(p.expires_at) > Date.now() + 59 * 60_000);
+    assert.match(p.message, /warnings/);
+    assert.ok(p.findings.some((f: { message: string }) => f.message === 'looks risky'));
+    assert.equal(fj.commits.length, before);
+    assert.match(readFileSync(join(previewDir, m[1], 'index.html'), 'utf8'), /draft/);
+    assert.ok(existsSync(join(previewDir, m[1], 'app.js')));
+    assert.equal(JSON.parse(readFileSync(join(previewDir, m[1], 'artefact.json'), 'utf8')).submitted_by, 'alice');
+    assert.ok(!readdirSync(previewDir).some((n) => n.startsWith('.tmp-')));
+    await c.close();
+  });
+
+  test('refuses a preview that validate.sh rejects', async () => {
+    const c = await mcp();
+    const count = readdirSync(previewDir).length;
+    const p = (await call(c, 'preview_artefact', { slug: 'cdn-draft', kind: 'html', meta, files: [{ path: 'index.html', content: page('<script src="https://cdn.example.com/x.js"></script>') }] })).json();
+    assert.equal(p.status, 'rejected');
+    assert.equal(p.url, null);
+    assert.ok(p.findings.some((f: { source: string; severity: string }) => f.source === 'validate' && f.severity === 'error'));
+    assert.equal(readdirSync(previewDir).length, count);
+    await c.close();
+  });
+
+  test('REST previews need a token, cap open previews, and expire', async () => {
+    const body = JSON.stringify({ slug: 'rest-draft', kind: 'md', meta, files: [{ path: 'index.md', content: '# Draft\n' }] });
+    assert.equal((await fetch(`${base}/api/previews`, { method: 'POST', body })).status, 401);
+    const h = { authorization: 'Bearer alice-token', 'content-type': 'application/json' };
+    const ok = await fetch(`${base}/api/previews`, { method: 'POST', headers: h, body });
+    assert.equal(ok.status, 200);
+    assert.equal((await ok.json()).status, 'ready');
+    // One from the earlier test, one here: a third fits, a fourth is over maxPreviews (3).
+    assert.equal((await fetch(`${base}/api/previews`, { method: 'POST', headers: h, body })).status, 200);
+    const full = await fetch(`${base}/api/previews`, { method: 'POST', headers: h, body });
+    assert.equal(full.status, 429);
+    assert.match((await full.json()).error, /too many previews/);
+
+    const tokens = readdirSync(previewDir);
+    const old = new Date(Date.now() - 61 * 60_000);
+    utimesSync(join(previewDir, tokens[0]), old, old);
+    assert.equal(await service.sweepPreviews(), 1);
+    assert.deepEqual(readdirSync(previewDir).sort(), tokens.slice(1).sort());
+    assert.equal(await service.sweepPreviews(Date.now() + 61 * 60_000), tokens.length - 1);
+    assert.deepEqual(readdirSync(previewDir), []);
   });
 });
