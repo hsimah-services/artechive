@@ -20,7 +20,7 @@ The checkout is only read when compose builds the images. The containers run as 
 1. Check out a release tag:
 
    ```bash
-   git clone --branch v0.1.0 ssh://git@kennl.loft.hsimah.com:2222/hsimah-services/artechive.git /srv/artechive
+   git clone --branch v0.1.2 ssh://git@kennl.loft.hsimah.com:2222/hsimah-services/artechive.git /srv/artechive
    ```
 
 2. Create a deploy key so artechive-sync can read voyagr, and record kennl's host key:
@@ -37,10 +37,11 @@ The checkout is only read when compose builds the images. The containers run as 
 
 3. Create the intake bot and its database folder:
 
-   - In Forgejo, create a user `artechive-bot`. Add it to voyagr as a collaborator with **Administrator** access, because it has to read other users' permissions. Create a token for it with scope `write:repository`.
+   - In Forgejo, create a bot user. On the loft it's called `diggr`, and any name works. Add it to voyagr as a collaborator with **Administrator** access, because it has to read other users' permissions.
+   - Log in as the bot and create a token under Settings → Applications. Under repository access, choose **Specific repositories** and pick voyagr, then set `repository` to **Read and write** and leave everything else at No access. The service uses the bot token only on voyagr's API routes.
    - `sudo install -d -m 700 -o littledog -g pack-member /opt/artechive/db`
 
-4. `.env`: `install -m 600 /srv/artechive/deploy/.env.example /srv/artechive/deploy/.env`, then fill in `FORGEJO_BOT_TOKEN` and `REVIEW_API_KEY` (helarctos's `LLAMA_SWAP_API_KEY`). The other defaults match the paths above.
+4. `.env`: `install -m 600 /srv/artechive/deploy/.env.example /srv/artechive/deploy/.env`, then fill in `FORGEJO_BOT_TOKEN`, `BOT_NAME` and `BOT_EMAIL` (the bot's Forgejo login and email, so its commits link to it) and `REVIEW_API_KEY` (helarctos's `LLAMA_SWAP_API_KEY`). The other defaults match the paths above. `VOYAGR_REPO` must stay a full `ssh://` URL, because the sync container doesn't have your `~/.ssh/config`.
 
 5. Start it:
 
