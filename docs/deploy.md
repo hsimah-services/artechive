@@ -38,7 +38,7 @@ The checkout is only read when compose builds the images. The containers run as 
 3. Create the intake bot and its database folder:
 
    - In Forgejo, create a bot user. On the loft it's called `diggr`, and any name works. Add it to voyagr as a collaborator with **Administrator** access, because it has to read other users' permissions.
-   - Log in as the bot and create a token under Settings → Applications. Under repository access, choose **Specific repositories** and pick voyagr, then set `repository` to **Read and write** and leave everything else at No access. The service uses the bot token only on voyagr's API routes.
+   - Log in as the bot and create a token under Settings → Applications. Leave repository access at **All**, set `repository` to **Read and write**, and leave everything else at No access. Don't choose **Specific repositories**: a token limited that way doesn't carry the bot's admin access, and Forgejo then refuses to tell intake what permission a submitter has ("Only admins can query all permissions…"). Every submission fails with that. The bot is a collaborator only on voyagr, so it can't reach other repos anyway.
    - `sudo install -d -m 700 -o littledog -g pack-member /opt/artechive/db`
 
 4. `.env`: `install -m 600 /srv/artechive/deploy/.env.example /srv/artechive/deploy/.env`, then fill in `FORGEJO_BOT_TOKEN`, `BOT_NAME` and `BOT_EMAIL` (the bot's Forgejo login and email, so its commits link to it) and `REVIEW_API_KEY` (helarctos's `LLAMA_SWAP_API_KEY`). The other defaults match the paths above. `VOYAGR_REPO` must stay a full `ssh://` URL, because the sync container doesn't have your `~/.ssh/config`.
