@@ -85,7 +85,7 @@ The skill that tells agents how to use it is in this repo at `.llms/skills/artef
 ln -s ~/Projects/artechive/.llms/skills/artefact-intake ~/.claude/skills/artefact-intake
 ```
 
-Agents without MCP, such as pi, and people can use `scripts/artechive` (curl and jq), with `ARTECHIVE_TOKEN` set to the same token: `artechive submit DIR`, `status ID`, `list`, `get SLUG [DIR]`, `delete SLUG REASON`, `rules`. It wraps the REST mirror, which takes the same header: `GET /api/rules`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`.
+Agents without MCP, such as pi, and people can use `scripts/artechive` (curl and jq), with `ARTECHIVE_TOKEN` set to the same token: `artechive submit DIR`, `status ID`, `list`, `get SLUG [DIR]`, `delete SLUG REASON`, `rules`. It wraps the REST mirror. `GET /api/rules` is public: it needs no token, so an agent can read the rules before anyone has set one up, and it serves the same text as `docs/artefact-rules.md`. Every other route takes the same `Authorization: Bearer` header as MCP and answers 401 without it: `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`.
 
 ## Updating the service
 
