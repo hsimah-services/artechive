@@ -27,6 +27,7 @@ services:
     container_name: artechive
     volumes:
       - voyagr:/srv/voyagr:ro
+      - previews:/srv/preview:ro
     networks: [loft-proxy]
     mem_limit: 64m
     pids_limit: 64
@@ -69,6 +70,8 @@ services:
       CATALOG_URL: http://artechive:8080/catalog.json
       DB_PATH: /data/intake.sqlite
       RETENTION_DAYS: ${RETENTION_DAYS:-180}
+      PREVIEW_DIR: /previews
+      PREVIEW_TTL_MINUTES: ${PREVIEW_TTL_MINUTES:-60}
       REVIEW_PROVIDER: ${REVIEW_PROVIDER:-openai-compatible}
       REVIEW_BASE_URL: ${REVIEW_BASE_URL:-http://helarctos:8080/v1}
       REVIEW_API_KEY: ${REVIEW_API_KEY?}
@@ -78,6 +81,8 @@ services:
     volumes:
       # Submission history (SQLite): sudo install -d -o 1003 -g 1003 /opt/artechive/db
       - ${INTAKE_DB_DIR:-/opt/artechive/db}:/data
+      # Previews nginx serves at /preview/<token>/; intake removes them after an hour.
+      - previews:/previews
     networks: [loft-proxy]
     # kennl and helarctos resolve through Mushr.
     dns: [192.168.86.28]
@@ -87,6 +92,9 @@ services:
 volumes:
   # Rebuildable from git at any time; artechive-sync owns it.
   voyagr:
+  # Disposable; artechive-intake owns it. Both images create its mount point as
+  # 1003:1003, so the volume starts with that owner whichever container is first.
+  previews:
 
 networks:
   loft-proxy:

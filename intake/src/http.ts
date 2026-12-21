@@ -68,6 +68,10 @@ async function handle(service: IntakeService, auth: Auth, req: IncomingMessage, 
     const body = (await readJson(req)) as Parameters<IntakeService['submit']>[1];
     return send(res, 202, publicSubmission(await service.submit(caller, body)));
   }
+  if (path === '/api/previews' && method === 'POST') {
+    const body = (await readJson(req)) as Parameters<IntakeService['preview']>[1];
+    return send(res, 200, await service.preview(caller, body));
+  }
   if ((m = /^\/api\/submissions\/([\w-]+)$/.exec(path)) && method === 'GET') {
     return send(res, 200, publicSubmission(service.getSubmission(m[1])));
   }

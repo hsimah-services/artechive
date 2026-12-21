@@ -10,8 +10,8 @@ RUN npm run build
 FROM docker.io/library/node:22.23.5-alpine3.25
 # validate.sh needs jq and GNU coreutils, as in artechive-sync.
 RUN apk add --no-cache jq coreutils \
- && mkdir -p /data /opt/artechive/intake \
- && chown 1003:1003 /data
+ && mkdir -p /data /previews /opt/artechive/intake \
+ && chown 1003:1003 /data /previews
 COPY --from=build /src/dist/server.mjs /opt/artechive/intake/server.mjs
 COPY scripts/validate.sh /opt/artechive/scripts/
 COPY docs/artefact-rules.md /opt/artechive/docs/

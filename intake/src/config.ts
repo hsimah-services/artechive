@@ -32,6 +32,10 @@ export interface Config {
   retentionDays: number;
   /** Forgejo repository permissions that may submit and delete. */
   allowedPermissions: string[];
+  /** Where previews are written (a volume nginx serves at /preview/); empty turns previews off. */
+  previewDir: string;
+  previewTtlMinutes: number;
+  maxPreviews: number;
   review: ReviewConfig;
 }
 
@@ -73,6 +77,9 @@ export function loadConfig(): Config {
     maxFiles: int('MAX_FILES', 200),
     retentionDays: int('RETENTION_DAYS', 180),
     allowedPermissions: env('ALLOWED_PERMISSIONS', 'write,admin,owner').split(',').map((s) => s.trim()),
+    previewDir: env('PREVIEW_DIR', ''),
+    previewTtlMinutes: int('PREVIEW_TTL_MINUTES', 60),
+    maxPreviews: int('MAX_PREVIEWS', 50),
     review: {
       provider,
       baseUrl: env('REVIEW_BASE_URL', 'http://helarctos:8080/v1').replace(/\/$/, ''),

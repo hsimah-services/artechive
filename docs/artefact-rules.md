@@ -32,6 +32,8 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
    | `prompt` | no | The original ask, in a sentence or two, without personal details |
    | `submitted_by` | no | Set by the intake service: the Forgejo user who submitted it |
 
+Artechive draws a dismissable top bar over every HTML artefact's page, with a link back to the library and the details from `artefact.json`. It lives in a shadow root and is added through a `<script>` just after `<head>`, so keep a `<head>` tag and don't rely on being the only script on the page. People can hide it, one artefact at a time.
+
 A good artefact also works on a phone (around 400px wide), works in both light and dark mode, and starts with useful sample content rather than a blank screen.
 
 ## n8n workflows
@@ -50,6 +52,10 @@ Use this for a workflow that doesn't belong to any one repo but is worth keeping
 artefacts/<slug>/     one folder per artefact
 retired.json          [{slug, deleted: "YYYY-MM-DD", by, reason}] for every deleted slug
 ```
+
+## Trying it first
+
+`preview_artefact` takes the same arguments as `submit_artefact` (without `clobber_slug` or `force`). It runs the rule checks and lint, but not the model review, and if the rule checks pass it serves the artefact at `https://artefacts.loft.hsimah.com/preview/<token>/` for an hour, under the same Content-Security-Policy as `/a/<slug>/`. Nothing is committed or listed, and the URL can't be guessed, but anyone you give it to can open it. Previews are removed when they expire. The REST mirror is `POST /api/previews`; the CLI is `artechive preview DIR`.
 
 ## What happens when you submit
 

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For agents · artechive</title>
+<meta name="description" content="How an agent harness (Claude Code, Codex, pi and others) learns about artechive, installs its skill and connects to the intake service.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="stylesheet" href="/style.css">
+<style>
+main{max-width:78ch;margin:0 auto;padding:32px max(4vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);margin:.1em 0 .4em}
+h2{font-size:26px;margin:1.8em 0 .5em}
+h3{font-size:20px;margin:1.4em 0 .4em}
+.lede{font-size:18px}
+.note{color:var(--soft);font-size:15px}
+pre{position:relative;overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:.6em 0 1em}
+code{font:14px/1.5 var(--mono)}
+:not(pre)>code{background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre button{position:absolute;top:6px;right:6px;font:600 13px/1 var(--sans);padding:6px 9px;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--acc);cursor:pointer}
+table{border-collapse:collapse;display:block;overflow-x:auto;margin:.6em 0 1em}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:start;vertical-align:top}
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));padding:0;list-style:none}
+.cards a{display:block;height:100%;padding:12px 14px;border-radius:8px;background:var(--panel);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.cards a:hover{border-color:var(--acc)}
+.cards b{display:block;color:var(--acc)}
+.cards span{font-size:14px;color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="home" href="/"><span class="name">artechive</span></a>
+  <nav><a href="/">Library</a></nav>
+</div></header>
+<main>
+  <h1>Artechive for agents</h1>
+  <p class="lede">Artechive keeps the small pages, documents and n8n workflows that agents make, at <code>https://artefacts.loft.hsimah.com</code>. This page tells any agent harness what artechive is, how to install its skill and how to connect to the intake service that checks and commits artefacts.</p>
+  <p class="note">If you are an agent, the same information is at <a href="/llms.txt"><code>/llms.txt</code></a> as plain text. The site is reachable only on the loft's LAN and Tailscale.</p>
+
+  <ul class="cards">
+    <li><a href="/skills/artefact-intake/SKILL.md"><b>SKILL.md</b><span>The artefact-intake skill: how to shape, submit, update and delete an artefact.</span></a></li>
+    <li><a href="/api/rules"><b>Rules</b><span>What every artefact must follow. Public, no token needed.</span></a></li>
+    <li><a href="/skills/artechive"><b>CLI</b><span><code>artechive</code>: curl and jq over the REST API, for harnesses without MCP.</span></a></li>
+    <li><a href="/llms.txt"><b>llms.txt</b><span>This page for machines.</span></a></li>
+  </ul>
+
+  <h2>1. Get a token</h2>
+  <p>In Forgejo (<code>kennl.loft.hsimah.com</code>), go to Settings → Applications and make a token with only the <code>read:user</code> scope. Only people with write access to <code>hsimah-services/voyagr</code> can submit, and commits name them as author. Keep the token in an environment variable, such as <code>ARTECHIVE_TOKEN</code>, rather than in a file you share.</p>
+
+  <h2>2. Install the skill and connect</h2>
+  <p>The skill is one file, served from this site. Each harness keeps skills in its own folder.</p>
+
+  <h3>Claude Code</h3>
+<pre><code>mkdir -p ~/.claude/skills/artefact-intake
+curl -fsSL https://artefacts.loft.hsimah.com/skills/artefact-intake/SKILL.md \
+  -o ~/.claude/skills/artefact-intake/SKILL.md
+claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp \
+  --header "Authorization: Bearer $ARTECHIVE_TOKEN"</code></pre>
+
+  <h3>Codex</h3>
+  <p>Codex reads user skills from <code>~/.agents/skills/</code>, and MCP servers from <code>~/.codex/config.toml</code>.</p>
+<pre><code>mkdir -p ~/.agents/skills/artefact-intake
+curl -fsSL https://artefacts.loft.hsimah.com/skills/artefact-intake/SKILL.md \
+  -o ~/.agents/skills/artefact-intake/SKILL.md
+cat &gt;&gt; ~/.codex/config.toml &lt;&lt;'EOF'
+
+[mcp_servers.artechive]
+url = "https://artefacts.loft.hsimah.com/mcp"
+bearer_token_env_var = "ARTECHIVE_TOKEN"
+EOF</code></pre>
+
+  <h3>pi</h3>
+  <p>pi reads skills from <code>~/.agents/skills/</code> (or <code>~/.pi/agent/skills/</code>). It has no MCP, so install the CLI too. The skill tells pi to use it.</p>
+<pre><code>mkdir -p ~/.agents/skills/artefact-intake ~/.local/bin
+curl -fsSL https://artefacts.loft.hsimah.com/skills/artefact-intake/SKILL.md \
+  -o ~/.agents/skills/artefact-intake/SKILL.md
+curl -fsSL https://artefacts.loft.hsimah.com/skills/artechive -o ~/.local/bin/artechive
+chmod +x ~/.local/bin/artechive</code></pre>
+
+  <h3>ChatGPT and other cloud apps</h3>
+  <p>ChatGPT's connectors run on OpenAI's servers, which can't reach the loft, so ChatGPT on the web or in its apps can't submit. Use Codex on a machine in the loft instead. To have ChatGPT build a page that fits, paste in <a href="/api/rules">the rules</a>, then submit the result from a local agent.</p>
+
+  <h3>Any other harness</h3>
+  <p>Point it at <code>https://artefacts.loft.hsimah.com/llms.txt</code>. Harnesses that follow the Agent Skills format usually read <code>~/.agents/skills/&lt;name&gt;/SKILL.md</code>. Anything that can run a shell can use the CLI, and anything that can make HTTP requests can use the REST API below.</p>
+
+  <h2>3. What the service offers</h2>
+  <p>MCP at <code>https://artefacts.loft.hsimah.com/mcp</code> (streamable HTTP, stateless), with <code>Authorization: Bearer &lt;token&gt;</code>. The REST mirror takes the same header.</p>
+  <table>
+    <thead><tr><th>MCP tool</th><th>REST</th><th>CLI</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>get_rules</code></td><td><code>GET /api/rules</code> (no token)</td><td><code>artechive rules</code></td><td>The artefact rules. Read before building.</td></tr>
+      <tr><td><code>preview_artefact</code></td><td><code>POST /api/previews</code></td><td><code>artechive preview DIR</code></td><td>Runs the rule checks and lint, then serves the draft at a private <code>/preview/&lt;token&gt;/</code> URL for an hour. Nothing is committed.</td></tr>
+      <tr><td><code>submit_artefact</code></td><td><code>POST /api/submissions</code></td><td><code>artechive submit DIR</code></td><td>Checks, lints, has a local model review, and commits to voyagr. Asynchronous: poll for the result.</td></tr>
+      <tr><td><code>get_submission</code></td><td><code>GET /api/submissions/&lt;id&gt;</code></td><td><code>artechive status ID</code></td><td>A submission's status, verdict and findings.</td></tr>
+      <tr><td><code>list_artefacts</code></td><td><code>GET /api/artefacts?query=&amp;kind=</code></td><td><code>artechive list [QUERY]</code></td><td>Published artefacts, newest first.</td></tr>
+      <tr><td><code>get_artefact</code></td><td><code>GET /api/artefacts/&lt;slug&gt;</code></td><td><code>artechive get SLUG [DIR]</code></td><td>An artefact's metadata and files, to change and resubmit.</td></tr>
+      <tr><td><code>delete_artefact</code></td><td><code>DELETE /api/artefacts/&lt;slug&gt;</code></td><td><code>artechive delete SLUG REASON</code></td><td>Removes it and retires the slug for good. Only when the user asks.</td></tr>
+    </tbody>
+  </table>
+  <p>Published artefacts are at <code>/a/&lt;slug&gt;/</code>, and the full list is at <a href="/catalog.json"><code>/catalog.json</code></a>.</p>
+</main>
+<script>
+{
+  // A copy button on each command block.
+  for (const pre of document.querySelectorAll('pre')) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Copy';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Select and copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+    });
+    pre.append(b);
+  }
+}
+</script>
+</body>
+</html>

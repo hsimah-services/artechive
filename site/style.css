@@ -26,6 +26,8 @@ header.top a.home{display:flex;align-items:center;gap:14px;color:inherit;text-de
 header.top svg{width:44px;height:auto;flex:none}
 header.top .name{font:700 30px/1 var(--pixel);letter-spacing:.5px}
 header.top .sub{color:var(--gold);font-size:15px}
+header.top nav{margin-inline-start:auto}
+header.top nav a{color:var(--sprout);font-size:15px}
 
 input,button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--leaf);outline-offset:2px}

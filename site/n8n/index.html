@@ -49,11 +49,13 @@ h2{font-size:22px;margin:1.8em 0 .5em}
 <main id="main">
   <p>Loading…</p>
 </main>
+<script src="/bar.js" data-inline defer></script>
 <script>
 {
   const main = document.getElementById('main');
   const src = new URLSearchParams(location.search).get('src') || '';
-  const m = /^\/a\/([a-z0-9]+(?:-[a-z0-9]+)*)\/workflow\.json$/.exec(src);
+  // An artefact's workflow, or a preview's (whose folder name is a token, not a slug).
+  const m = /^\/(?:a\/([a-z0-9]+(?:-[a-z0-9]+)*)|preview\/([a-f0-9]{32}))\/workflow\.json$/.exec(src);
 
   // Small DOM helper: el('p', {class: 'x'}, 'text', child, ...). Text is never parsed as HTML.
   const el = (tag, attrs = {}, ...kids) => {
@@ -82,12 +84,12 @@ h2{font-size:22px;margin:1.8em 0 .5em}
   const trunc = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
   if (!m) {
-    fail('This viewer only opens workflow.json files under /a/<slug>/.');
+    fail('This viewer only opens workflow.json files under /a/<slug>/ or /preview/<token>/.');
   } else {
-    const slug = m[1];
+    const slug = m[1] || 'preview';
     Promise.all([
       fetch(src).then((r) => { if (!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r.text(); }),
-      fetch(`/a/${slug}/artefact.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(src.replace(/workflow\.json$/, 'artefact.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ])
       .then(([raw, meta]) => render(slug, raw, JSON.parse(raw), meta))
       .catch((e) => fail(`Could not load ${src}: ${e.message}`));

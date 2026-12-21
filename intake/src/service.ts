@@ -3,7 +3,7 @@
 // same queue so commits to voyagr never race each other.
 
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   artefactJson,
@@ -68,7 +68,21 @@ interface Retired {
   reason: string;
 }
 
+export type PreviewArgs = Pick<SubmitArgs, 'slug' | 'kind' | 'meta' | 'files'>;
+
+export interface PreviewResult {
+  status: 'ready' | 'rejected';
+  slug: string;
+  /** Where the preview is served, while it lasts. */
+  url: string | null;
+  expires_at: string | null;
+  findings: Finding[];
+  message: string;
+}
+
 const MAX_QUEUE = 20;
+/** Preview folders are named by an unguessable token; nginx serves only names of this shape. */
+const PREVIEW_TOKEN_RE = /^[a-f0-9]{32}$/;
 
 export class IntakeService {
   private chain: Promise<unknown> = Promise.resolve();
@@ -243,6 +257,107 @@ export class IntakeService {
       // fall through
     }
     return today();
+  }
+
+  // ---- preview -------------------------------------------------------------
+
+  /**
+   * Runs validate.sh and lint on a bundle and, if validate.sh finds no errors,
+   * serves it at an unguessable URL for previewTtlMinutes. Nothing is committed
+   * and the model review isn't run: a preview is a private, short-lived look under
+   * the real CSP and nginx config, and the review still runs on submit.
+   */
+  async preview(caller: Caller, args: PreviewArgs): Promise<PreviewResult> {
+    const dirRoot = this.cfg.previewDir;
+    if (!dirRoot) throw new UserError('previews are not set up on this server', 501);
+    let bundle: Bundle;
+    try {
+      bundle = parseBundle(args, { maxBytes: this.cfg.maxBundleBytes, maxFiles: this.cfg.maxFiles });
+    } catch (e) {
+      if (e instanceof BundleError) throw new UserError(e.message);
+      throw e;
+    }
+    await this.sweepPreviews();
+    if ((await this.previewTokens()).length >= this.cfg.maxPreviews) {
+      throw new UserError(`too many previews are open (limit ${this.cfg.maxPreviews}); try again once some expire`, 429);
+    }
+
+    const retired = await this.retired();
+    let root: string | null = null;
+    try {
+      root = await stage(bundle, artefactJson(bundle.meta, today(), caller.login), retired.text);
+      const dir = join(root, 'artefacts', bundle.slug);
+      const v = await runValidate(this.cfg.scriptsDir, root, bundle.slug);
+      const findings: Finding[] = [...v.findings];
+      const rejected = (message: string): PreviewResult => ({ status: 'rejected', slug: bundle.slug, url: null, expires_at: null, findings, message });
+      if (findings.some((f) => f.severity === 'error')) {
+        return rejected('validate.sh found errors, so there is no preview. Fix them and try again.');
+      }
+      for (const check of this.checks) {
+        if (check.name !== 'lint') continue;
+        findings.push(...(await check.run({ bundle, dir, prior: [...findings] })).findings);
+      }
+
+      const token = randomBytes(16).toString('hex');
+      await mkdir(dirRoot, { recursive: true });
+      // Copy under a name nginx won't serve, then rename into place in one step.
+      const tmp = join(dirRoot, `.tmp-${token}`);
+      await cp(dir, tmp, { recursive: true });
+      await rename(tmp, join(dirRoot, token));
+      const expires = new Date(Date.now() + this.cfg.previewTtlMinutes * 60_000);
+      const verdict = verdictOf(findings);
+      return {
+        status: 'ready',
+        slug: bundle.slug,
+        url: `${this.cfg.publicUrl}/preview/${token}/`,
+        expires_at: expires.toISOString(),
+        findings,
+        message:
+          `Preview ready for ${this.cfg.previewTtlMinutes} minutes. Only people with the URL can open it; it isn't listed or committed. ` +
+          (verdict === 'pass'
+            ? 'Validate and lint pass; submit_artefact adds the model review.'
+            : verdict === 'warn'
+              ? 'Lint has warnings: submit_artefact would be blocked until they are fixed or forced.'
+              : 'Lint has errors: submit_artefact would reject it until they are fixed.'),
+      };
+    } finally {
+      if (root) await unstage(root);
+    }
+  }
+
+  private async previewTokens(): Promise<string[]> {
+    try {
+      return (await readdir(this.cfg.previewDir)).filter((n) => PREVIEW_TOKEN_RE.test(n));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw e;
+    }
+  }
+
+  /** Removes previews (and half-written copies) older than the preview lifetime. */
+  async sweepPreviews(now = Date.now()): Promise<number> {
+    if (!this.cfg.previewDir) return 0;
+    let names: string[];
+    try {
+      names = await readdir(this.cfg.previewDir);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return 0;
+      throw e;
+    }
+    let removed = 0;
+    for (const name of names) {
+      if (!PREVIEW_TOKEN_RE.test(name) && !/^\.tmp-[a-f0-9]{32}$/.test(name)) continue;
+      const path = join(this.cfg.previewDir, name);
+      try {
+        // The folder's own mtime is set when the copy creates it and doesn't change afterwards.
+        if (now - (await stat(path)).mtimeMs < this.cfg.previewTtlMinutes * 60_000) continue;
+        await rm(path, { recursive: true, force: true });
+        removed++;
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+      }
+    }
+    return removed;
   }
 
   getSubmission(id: string): Submission {
