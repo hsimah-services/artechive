@@ -149,6 +149,15 @@ describe('intake service', () => {
     assert.equal((await fetch(`${base}/mcp`, { method: 'POST', body: '{}' })).status, 401);
   });
 
+  test('serves the rules without a token, and only the rules', async () => {
+    const r = await fetch(`${base}/api/rules`);
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type') ?? '', /^text\/markdown/);
+    assert.match(await r.text(), /# Artefact rules/);
+    assert.equal((await fetch(`${base}/api/artefacts`)).status, 401);
+    assert.equal((await fetch(`${base}/api/rules`, { method: 'POST' })).status, 401);
+  });
+
   test('commits a passing artefact as the submitter', async () => {
     const c = await mcp();
     const sub = (await call(c, 'submit_artefact', { slug: 'new-page', kind: 'html', meta, files: [{ path: 'index.html', content: page('hello') }, { path: 'img/dot.png', content: Buffer.from([137, 80, 78, 71]).toString('base64'), encoding: 'base64' }] })).json();
