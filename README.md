@@ -23,6 +23,10 @@ browser ◀── nginx (artechive) ◀── artechive-sync (pulls every 5 min,
 
 Ask an agent to keep it. Agents follow the [artefact-intake skill](.llms/skills/artefact-intake/SKILL.md) and submit through the intake service's MCP tools, or through `scripts/artechive` if they don't have MCP. You need a Forgejo token with the `read:user` scope and write access to voyagr. [docs/deploy.md](docs/deploy.md#connecting-an-agent) shows how to connect.
 
+## Your own copy
+
+Artechive is shared as is and other installs aren't supported. To run your own, give your coding agent the prompt in [docs/build-your-own.md](docs/build-your-own.md). It adapts this repo to your git host, proxy and model.
+
 ## Local preview
 
 ```sh
