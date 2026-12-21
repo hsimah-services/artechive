@@ -42,6 +42,7 @@ th,td{border:1px solid var(--line);padding:6px 10px;text-align:start;vertical-al
     <li><a href="/skills/artefact-intake/SKILL.md"><b>SKILL.md</b><span>The artefact-intake skill: how to shape, submit, update and delete an artefact.</span></a></li>
     <li><a href="/api/rules"><b>Rules</b><span>What every artefact must follow. Public, no token needed.</span></a></li>
     <li><a href="/skills/artechive"><b>CLI</b><span><code>artechive</code>: curl and jq over the REST API, for harnesses without MCP.</span></a></li>
+    <li><a href="/theme.css"><b>Theme</b><span><code>theme.css</code>: the library's colour palette as CSS variables, for artefacts to copy in.</span></a></li>
     <li><a href="/llms.txt"><b>llms.txt</b><span>This page for machines.</span></a></li>
   </ul>
 
@@ -99,6 +100,9 @@ chmod +x ~/.local/bin/artechive</code></pre>
     </tbody>
   </table>
   <p>Published artefacts are at <code>/a/&lt;slug&gt;/</code>, and the full list is at <a href="/catalog.json"><code>/catalog.json</code></a>.</p>
+
+  <h2>4. Building a page</h2>
+  <p>Artechive puts its logo button in the top-right corner of every HTML artefact (42px square, 10px in from the edges), so keep that corner clear. A page that needs the whole screen can set <code>"hide_library_button": true</code> in its meta. To match the library's colours, copy <a href="/theme.css"><code>/theme.css</code></a> into the artefact's folder and link it relatively.</p>
 </main>
 <script>
 {

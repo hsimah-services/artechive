@@ -6,7 +6,9 @@
 // Markdown and n8n viewers load it with data-viewer (the artefact is then the
 // one in ?src=). It draws only on an artefact's own page, never inside a frame,
 // and lives in a shadow root so neither side's CSS reaches the other. Hiding it
-// is remembered per artefact in localStorage.
+// is remembered per artefact in localStorage, and an artefact can leave it out
+// altogether with "hide_library_button": true in its artefact.json. It also
+// gives the page artechive's tab icon when the artefact doesn't set one.
 (() => {
   if (window.__artechiveBar) return;
   window.__artechiveBar = true;
@@ -25,6 +27,17 @@
     if (m && !/^\/[^/]+\/[^/]+\/(index\.html?)?$/.test(location.pathname)) return;
   }
   if (!m) return;
+
+  // The tab icon: artechive's, unless the artefact declares its own. Done
+  // before any of the checks below, so it applies even when the button is hidden.
+  if (!document.querySelector('link[rel~="icon" i]')) {
+    const icon = document.createElement('link');
+    icon.rel = 'icon';
+    icon.type = 'image/svg+xml';
+    icon.href = '/favicon.svg';
+    document.head.append(icon);
+  }
+
   const slug = m[1] || null;
   const preview = !!m[2];
   const base = m[0];
@@ -120,12 +133,13 @@ button.hide{margin-top:12px;font-size:13px;color:#d4b97a;text-decoration:underli
   document.addEventListener('pointerdown', (e) => { if (!e.composedPath().includes(host)) setOpen(false); }, true);
   hide.addEventListener('click', () => { if (!preview) store.hide(); host.remove(); });
 
-  document.body.append(host);
-
+  // Wait for artefact.json before drawing, so an artefact that opts out never shows the button.
   fetch(`${base}artefact.json`, { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null)
     .then((a) => {
+      if (a && typeof a === 'object' && a.hide_library_button === true) return;
+      document.body.append(host);
       if (a && typeof a === 'object') {
         if (a.title) title.textContent = a.title;
         const added = [fmt(a.created) && `Added ${fmt(a.created)}`, a.submitted_by && `by ${a.submitted_by}`].filter(Boolean).join(' ');

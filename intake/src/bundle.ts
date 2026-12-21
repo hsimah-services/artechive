@@ -26,6 +26,8 @@ export interface Meta {
   tags?: string[];
   made_with?: string;
   prompt?: string;
+  /** true to leave out artechive's library button on this artefact's page. */
+  hide_library_button?: boolean;
 }
 
 export interface BundleFile {
@@ -60,6 +62,7 @@ export function parseBundle(
   if (!(KINDS as readonly string[]).includes(kind)) problems.push(`kind must be one of ${KINDS.join(', ')}`);
   if (!meta || typeof meta.title !== 'string' || !meta.title.trim()) problems.push('meta.title is required');
   if (!meta || typeof meta.description !== 'string' || !meta.description.trim()) problems.push('meta.description is required');
+  if (meta && meta.hide_library_button !== undefined && typeof meta.hide_library_button !== 'boolean') problems.push('meta.hide_library_button must be true or false');
   if (!Array.isArray(files) || files.length === 0) problems.push('files must not be empty');
   if (files.length > limits.maxFiles) problems.push(`at most ${limits.maxFiles} files`);
 
@@ -119,6 +122,7 @@ export function artefactJson(meta: Meta, created: string, submittedBy: string): 
   if (meta.tags?.length) doc.tags = meta.tags;
   if (meta.made_with) doc.made_with = meta.made_with;
   if (meta.prompt) doc.prompt = meta.prompt;
+  if (meta.hide_library_button === true) doc.hide_library_button = true;
   doc.submitted_by = submittedBy;
   return JSON.stringify(doc, null, 2) + '\n';
 }

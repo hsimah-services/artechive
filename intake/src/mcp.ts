@@ -52,6 +52,10 @@ const metaSchema = z.object({
   tags: z.array(z.string()).optional().describe('Lowercase kebab-case tags, e.g. ["video", "tool"]'),
   made_with: z.string().optional().describe('Agent or model that made it, e.g. "Claude"'),
   prompt: z.string().optional().describe('The original ask in a sentence or two, without personal details'),
+  hide_library_button: z
+    .boolean()
+    .optional()
+    .describe("true to leave out artechive's logo button (top-right corner) on this page, e.g. for a full-screen tool. Leave it out otherwise."),
 });
 
 export function buildMcpServer(service: IntakeService, caller: Caller): McpServer {

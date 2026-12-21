@@ -4,5 +4,6 @@
   "created": "2026-12-20",
   "tags": ["video", "tool"],
   "made_with": "Claude",
+  "hide_library_button": true,
   "prompt": "A page with a text area whose text is shown mirrored with CSS, so it reads correctly in a mirror while recording a video."
 }

@@ -12,8 +12,9 @@
 #   artechive delete SLUG "REASON"
 #
 # submit reads DIR/artefact.json for the metadata (title, description, tags,
-# made_with, prompt) and sends every other file. It waits for the result and
-# exits 0 when the artefact was committed, or was already published as sent.
+# made_with, prompt, hide_library_button) and sends every other file. It
+# waits for the result and exits 0 when the artefact was committed, or was
+# already published as sent.
 # preview takes the same folder, commits nothing, and prints a private URL
 # that serves it for an hour (exit 0), or the findings that stopped it.
 
@@ -102,7 +103,7 @@ case "$cmd" in
     jq -n --arg slug "$slug" --arg kind "$kind" --argjson clobber "$clobber" --arg force "$force" \
       --slurpfile meta "$dir/artefact.json" --slurpfile files "$files" '
       {slug: $slug, kind: $kind, files: $files,
-       meta: ($meta[0] | {title, description, tags, made_with, prompt} | with_entries(select(.value != null)))}
+       meta: ($meta[0] | {title, description, tags, made_with, prompt, hide_library_button} | with_entries(select(.value != null)))}
       + (if $clobber then {clobber_slug: true} else {} end)
       + (if $force != "" then {force: {reason: $force}} else {} end)' > "$body"
 
@@ -163,7 +164,7 @@ case "$cmd" in
     ;;
 
   help|-h|--help)
-    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   *)
     die "unknown command $cmd (try: artechive help)"
