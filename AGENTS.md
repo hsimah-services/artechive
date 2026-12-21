@@ -9,7 +9,7 @@ Artechive is the service that hosts the loft's agent-made artefacts at `https://
 
 ```
 site/                 gallery (/), Markdown viewer (/md/), n8n viewer (/n8n/), agents page (/agents/, /llms.txt),
-                      library top bar (bar.js), removed page, style, fonts
+                      library button (bar.js), removed page, style, fonts
 scripts/validate.sh   artefact rule checks: sh scripts/validate.sh -d DIR [-r retired.json] [slug ...]
 scripts/catalog.sh    builds catalog.json for the gallery: sh scripts/catalog.sh DIR
 scripts/artechive     CLI over the intake REST API (submit, status, list, get, delete, rules)
@@ -28,7 +28,7 @@ docs/                 artefact rules (served to agents) and deployment notes
 
 Three containers, defined here in `deploy/compose.yaml` and referenced from space-needle (the-loft):
 
-- **artechive**: nginx with `site/` baked in, plus the intake skill and CLI at `/skills/` for `/agents/`. It serves `/a/<slug>/` and `catalog.json` from the volume that artechive-sync publishes, and `/preview/<token>/` from the volume intake writes previews to. A retired slug answers 410 with `site/gone.html`. A folder with `index.md` redirects to `/md/`, and one with `workflow.json` to `/n8n/`. `sub_filter` adds `site/bar.js` (the library top bar) after `<head>` on artefact HTML.
+- **artechive**: nginx with `site/` baked in, plus the intake skill and CLI at `/skills/` for `/agents/`. It serves `/a/<slug>/` and `catalog.json` from the volume that artechive-sync publishes, and `/preview/<token>/` from the volume intake writes previews to. A retired slug answers 410 with `site/gone.html`. A folder with `index.md` redirects to `/md/`, and one with `workflow.json` to `/n8n/`. `sub_filter` adds `site/bar.js` (the library button) after `<head>` on artefact HTML.
 - **artechive-sync**: every 5 minutes it fetches voyagr's `main`. A new commit is checked with `validate.sh`, gets a `catalog.json`, and is swapped in by renaming a symlink. A commit that fails validation is never published, and the last good one stays live. It also refuses to replace live artefacts with an empty tree unless `ALLOW_EMPTY=1`.
 - **artechive-intake**: the MCP (`/mcp`) and REST (`/api/*`) service agents submit through. `preview_artefact` runs validate.sh and lint only and writes the result to the previews volume for an hour, without committing. Each submission runs validate.sh, then lint (`intake/src/lint.ts`, levels from `policy.json`), then the model review (`intake/src/review.ts`, an OpenAI-compatible endpoint, llama-swap on helarctos), one at a time. A pass is committed to voyagr by the bot with the submitter as author, and the commit message records every check's result.
 
