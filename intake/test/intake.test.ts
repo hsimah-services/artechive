@@ -149,6 +149,18 @@ describe('intake service', () => {
     assert.equal((await fetch(`${base}/mcp`, { method: 'POST', body: '{}' })).status, 401);
   });
 
+  test('reports a Forgejo refusal to the caller instead of "internal error"', async () => {
+    fj.tokens.set('carol-token', { login: 'carol', full_name: 'Carol', email: '', permission: 'write' });
+    fj.permissionStatus = 403;
+    try {
+      const r = await fetch(`${base}/api/submissions/x`, { headers: { authorization: 'Bearer carol-token' } });
+      assert.equal(r.status, 502);
+      assert.match((await r.json()).error, /Administrator access.*"All"/);
+    } finally {
+      fj.permissionStatus = null;
+    }
+  });
+
   test('serves the rules without a token, and only the rules', async () => {
     const r = await fetch(`${base}/api/rules`);
     assert.equal(r.status, 200);

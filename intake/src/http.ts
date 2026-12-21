@@ -4,6 +4,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { Auth, AuthError } from './auth.ts';
+import { ForgejoError } from './forgejo.ts';
 import { buildMcpServer, publicSubmission } from './mcp.ts';
 import { UserError, type Caller, type IntakeService } from './service.ts';
 
@@ -20,8 +21,11 @@ class HttpError extends Error {
 export function createHttpServer(service: IntakeService, auth: Auth): Server {
   return createServer((req, res) => {
     handle(service, auth, req, res).catch((e) => {
-      const status = e instanceof AuthError || e instanceof UserError || e instanceof HttpError ? e.status : 500;
-      if (status === 500) console.error(`${req.method} ${req.url}:`, e);
+      // Forgejo failures are the service's setup or Forgejo itself, not the caller: answer 502 with
+      // the message, which names the call and never holds a token, so the caller can report it.
+      const status = e instanceof AuthError || e instanceof UserError || e instanceof HttpError ? e.status
+        : e instanceof ForgejoError ? 502 : 500;
+      if (status >= 500) console.error(`${req.method} ${req.url}:`, e);
       if (!res.headersSent) send(res, status, { error: status === 500 ? 'internal error' : (e as Error).message });
       else res.end();
     });

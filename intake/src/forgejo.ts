@@ -94,7 +94,7 @@ export class Forgejo {
     const res = await this.call(this.repoPath(`/collaborators/${encodeURIComponent(login)}/permission`));
     if (res.status === 404) return 'none';
     if (res.status === 403) {
-      throw new ForgejoError(403, 'the bot cannot read collaborator permissions: give it Administrator access on the artefacts repo');
+      throw new ForgejoError(403, 'Forgejo refused the bot\'s permission lookup (403): the bot needs Administrator access on the artefacts repo, and its token needs repository access "All", not "Specific repositories"');
     }
     if (!res.ok) throw new ForgejoError(res.status, `Forgejo permission lookup: ${res.status}`);
     const p = (await res.json()) as { permission?: string };
