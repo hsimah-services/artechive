@@ -18,6 +18,8 @@ export class FakeForgejo {
   commits: Commit[] = [];
   tokens = new Map<string, { login: string; full_name: string; email: string; permission: string }>();
   url = '';
+  /** Set to make collaborator permission lookups fail, as Forgejo does for a bot token without admin access. */
+  permissionStatus: number | null = null;
   private server: Server | null = null;
 
   async start(): Promise<void> {
@@ -55,6 +57,7 @@ export class FakeForgejo {
     if (token !== 'bot-token') return { status: 401 };
 
     if ((m = /^\/repos\/[^/]+\/[^/]+\/collaborators\/([^/]+)\/permission$/.exec(p))) {
+      if (this.permissionStatus) return { status: this.permissionStatus, body: { message: 'Only admins can query all permissions' } };
       const u = [...this.tokens.values()].find((t) => t.login === m![1]);
       return u ? { status: 200, body: { permission: u.permission } } : { status: 404 };
     }
