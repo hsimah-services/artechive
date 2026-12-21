@@ -6,7 +6,8 @@
 // Markdown and n8n viewers load it with data-viewer (the artefact is then the
 // one in ?src=). It draws only on an artefact's own page, never inside a frame,
 // and lives in a shadow root so neither side's CSS reaches the other. Hiding it
-// is remembered per artefact in localStorage.
+// is remembered per artefact in localStorage, and an artefact can leave it out
+// altogether with "hide_library_button": true in its artefact.json.
 (() => {
   if (window.__artechiveBar) return;
   window.__artechiveBar = true;
@@ -120,12 +121,13 @@ button.hide{margin-top:12px;font-size:13px;color:#d4b97a;text-decoration:underli
   document.addEventListener('pointerdown', (e) => { if (!e.composedPath().includes(host)) setOpen(false); }, true);
   hide.addEventListener('click', () => { if (!preview) store.hide(); host.remove(); });
 
-  document.body.append(host);
-
+  // Wait for artefact.json before drawing, so an artefact that opts out never shows the button.
   fetch(`${base}artefact.json`, { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null)
     .then((a) => {
+      if (a && typeof a === 'object' && a.hide_library_button === true) return;
+      document.body.append(host);
       if (a && typeof a === 'object') {
         if (a.title) title.textContent = a.title;
         const added = [fmt(a.created) && `Added ${fmt(a.created)}`, a.submitted_by && `by ${a.submitted_by}`].filter(Boolean).join(' ');

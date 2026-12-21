@@ -346,4 +346,20 @@ describe('intake service', () => {
     assert.equal(await service.sweepPreviews(Date.now() + 61 * 60_000), tokens.length - 1);
     assert.deepEqual(readdirSync(previewDir), []);
   });
+
+  test('records hide_library_button only when it is true, and refuses other values', async () => {
+    const c = await mcp();
+    const files = [{ path: 'index.html', content: page('kiosk') }];
+    const done = await settle(c, (await call(c, 'submit_artefact', { slug: 'kiosk', kind: 'html', meta: { ...meta, hide_library_button: true }, files })).json().id);
+    assert.equal(done.status, 'committed', JSON.stringify(done));
+    assert.equal(JSON.parse(fj.files.get('artefacts/kiosk/artefact.json')!.toString()).hide_library_button, true);
+    const off = await settle(c, (await call(c, 'submit_artefact', { slug: 'kiosk-off', kind: 'html', meta: { ...meta, hide_library_button: false }, files })).json().id);
+    assert.equal(off.status, 'committed', JSON.stringify(off));
+    assert.ok(!('hide_library_button' in JSON.parse(fj.files.get('artefacts/kiosk-off/artefact.json')!.toString())));
+    const h = { authorization: 'Bearer alice-token', 'content-type': 'application/json' };
+    const bad = await fetch(`${base}/api/submissions`, { method: 'POST', headers: h, body: JSON.stringify({ slug: 'kiosk-bad', kind: 'html', meta: { ...meta, hide_library_button: 'yes' }, files }) });
+    assert.equal(bad.status, 400);
+    assert.match((await bad.json()).error, /hide_library_button must be true or false/);
+    await c.close();
+  });
 });

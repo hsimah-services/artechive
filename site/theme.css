@@ -1,0 +1,37 @@
+/* artechive theme: the colour palette from the artechive logo, as CSS custom
+   properties, for artefacts that want to match the library. It sets colours
+   and font stacks only, with no other styles. Light and dark follow the
+   viewer's setting.
+
+   Artefacts are self-contained, so copy this file into your artefact's folder
+   rather than linking to it:
+
+     curl -fsSL https://artefacts.loft.hsimah.com/theme.css -o artechive-theme.css
+     <link rel="stylesheet" href="./artechive-theme.css">
+
+   Then use the variables, e.g. body{background:var(--bg);color:var(--ink)}.
+   MIT licensed, like the rest of artechive. */
+
+:root{
+  color-scheme:light dark;
+
+  /* The palette, darkest to lightest, then the warm accents. Same in both modes. */
+  --night:#0e1f15;--forest:#1f3b2a;--moss:#2f6b3f;--fern:#4f9a52;--leaf:#8cc66b;--sprout:#c8e89a;
+  --parch:#f4e6bf;--gold:#d4b97a;--bark:#7a4a2a;--plum:#7b4a8c;
+
+  /* Roles, switching with light and dark. Use them in the logo's proportions:
+     mostly ground, greens for bands and cards, and gold, bark and plum only as accents. */
+  --bg:light-dark(var(--parch),var(--night));        /* page ground */
+  --ink:light-dark(#16261b,#efe6c8);                 /* body text */
+  --soft:light-dark(#4f5a45,#b3ad96);                /* secondary text */
+  --panel:light-dark(#faf2da,var(--forest));         /* cards, code blocks, inputs */
+  --line:light-dark(#dcc795,var(--moss));            /* borders and rules */
+  --acc:light-dark(var(--moss),var(--leaf));         /* links, buttons, focus */
+  --on-acc:light-dark(var(--parch),var(--night));    /* text on --acc */
+  --deep:var(--forest);                              /* header bands, in both modes */
+  --on-deep:var(--parch);                            /* text on --deep */
+  --warn:light-dark(var(--bark),var(--gold));        /* errors and warnings */
+
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}

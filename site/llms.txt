@@ -9,6 +9,11 @@ The site is reachable only on the loft's LAN and Tailscale. The human version of
 - [Artefact-intake skill](https://artefacts.loft.hsimah.com/skills/artefact-intake/SKILL.md): the steps to shape, submit, update and delete an artefact. Install it as a skill, or read it and follow it.
 - [Artefact rules](https://artefacts.loft.hsimah.com/api/rules): what every artefact must follow. Public, no token needed. Read before building.
 - [CLI](https://artefacts.loft.hsimah.com/skills/artechive): `artechive`, a POSIX sh script (curl and jq) over the REST API, for harnesses without MCP.
+- [Theme](https://artefacts.loft.hsimah.com/theme.css): the library's colour palette as CSS custom properties, light and dark. Optional. Copy it into the artefact's folder and link it relatively; never link to /theme.css.
+
+## Building a page
+
+- Keep the top-right corner clear: artechive draws its 42px logo button there, 10px in from the edges, on every HTML artefact. Pages that need the whole screen set `"hide_library_button": true` in meta.
 
 ## Install the skill
 

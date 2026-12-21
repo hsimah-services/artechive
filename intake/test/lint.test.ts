@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseBundle, type InFile } from '../src/bundle.ts';
 import { lintBundle, loadPolicy, type Policy } from '../src/lint.ts';
@@ -18,6 +19,15 @@ test('a clean page has no findings', async () => {
     { path: 'index.html', content: doc('<link rel="stylesheet" href="./s.css">', '<p>Hi</p>\n<script src="./app.js"></script>') },
     { path: 's.css', content: 'body { background: url(img/bg.png); }' },
     { path: 'app.js', content: "fetch('./data.json').then(r => r.json()); localStorage.setItem('x:k', '1');" },
+  ]);
+  assert.deepEqual(fs, []);
+});
+
+test('the artechive theme, copied into an artefact, lints clean', async () => {
+  const theme = readFileSync(resolve(import.meta.dirname, '../../site/theme.css'), 'utf8');
+  const fs = await lint([
+    { path: 'index.html', content: doc('<link rel="stylesheet" href="./artechive-theme.css">', '<p>Hi</p>') },
+    { path: 'artechive-theme.css', content: theme },
   ]);
   assert.deepEqual(fs, []);
 });
