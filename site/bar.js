@@ -1,14 +1,16 @@
 // The library button: the artechive logo in the top-right corner of every
-// artefact. Hovering it (or tapping it, or tabbing to it) slides open a menu
-// with a way back to the library and what the artefact is, read from its
-// artefact.json; moving off it shrinks it back to the logo. nginx adds this
+// artefact. Hovering it (or tapping it, or tabbing to it) slides open a
+// menu with a way back to the library, a link to the source code when
+// artefact.json has a repo_uri, and what the artefact is, read from the
+// same file; moving off it shrinks it back to the logo. nginx adds this
 // script to every HTML page under /a/<slug>/ and /preview/<token>/, and the
-// Markdown viewer loads it with data-viewer (the artefact is then the one in
-// ?src=). It draws only on an artefact's own page, never inside a frame,
-// and lives in a shadow root so neither side's CSS reaches the other. Hiding it
-// is remembered per artefact in localStorage, and an artefact can leave it out
-// altogether with "hide_library_button": true in its artefact.json. It also
-// gives the page artechive's tab icon when the artefact doesn't set one.
+// Markdown viewer loads it with data-viewer (the artefact is then the one
+// in ?src=). It draws only on an artefact's own page, never inside a frame,
+// and lives in a shadow root so neither side's CSS reaches the other.
+// Hiding it is remembered per artefact in localStorage, and an artefact can
+// leave it out altogether with "hide_library_button": true in its
+// artefact.json. It also gives the page artechive's tab icon when the
+// artefact doesn't set one.
 (() => {
   if (window.__artechiveBar) return;
   window.__artechiveBar = true;
@@ -84,8 +86,8 @@
   transition:clip-path .2s ease .25s}
 .box:hover,.box.open,.box:has(:focus-visible){clip-path:inset(0 round 12px);transition-delay:0s}
 .head{display:flex;align-items:center;gap:8px;padding:0 0 0 10px;height:40px}
-a.back{color:#c8e89a;text-decoration:none;font-weight:600;padding:4px 10px;border:1px solid #2f6b3f;border-radius:6px;white-space:nowrap}
-a.back:hover{border-color:#d4b97a}
+a.btn{color:#c8e89a;text-decoration:none;font-weight:600;padding:4px 10px;border:1px solid #2f6b3f;border-radius:6px;white-space:nowrap}
+a.btn:hover{border-color:#d4b97a}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button.logo{margin-inline-start:auto;flex:none;width:40px;height:40px;display:grid;place-items:center;position:relative;opacity:.85;transition:opacity .15s}
 .box:hover button.logo,.box.open button.logo{opacity:1}
@@ -106,7 +108,7 @@ button.hide{margin-top:12px;font-size:13px;color:#d4b97a;text-decoration:underli
   const host = el('div', { id: 'artechive-bar' });
   const root = host.attachShadow({ mode: 'open' });
 
-  const back = el('a', { class: 'back', href: '/', title: 'Back to the artechive library' }, '\u2190 Library');
+  const back = el('a', { class: 'btn', href: '/', title: 'Back to the artechive library' }, '\u2190 Library');
   back.addEventListener('click', (e) => {
     // Coming from the gallery: go back, so its search and tag filter survive.
     try {
@@ -133,6 +135,11 @@ button.hide{margin-top:12px;font-size:13px;color:#d4b97a;text-decoration:underli
   document.addEventListener('pointerdown', (e) => { if (!e.composedPath().includes(host)) setOpen(false); }, true);
   hide.addEventListener('click', () => { if (!preview) store.hide(); host.remove(); });
 
+  // Only a web address becomes a link: a javascript: one would run on artechive's origin.
+  const webUrl = (v) => {
+    try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; }
+  };
+
   // Wait for artefact.json before drawing, so an artefact that opts out never shows the button.
   fetch(`${base}artefact.json`, { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : null))
@@ -142,6 +149,8 @@ button.hide{margin-top:12px;font-size:13px;color:#d4b97a;text-decoration:underli
       document.body.append(host);
       if (a && typeof a === 'object') {
         if (a.title) title.textContent = a.title;
+        const repo = webUrl(a.repo_uri);
+        if (repo) back.after(el('a', { class: 'btn', href: repo, target: '_blank', rel: 'noopener', title: `Source code: ${repo}` }, 'Source \u2197'));
         const added = [fmt(a.created) && `Added ${fmt(a.created)}`, a.submitted_by && `by ${a.submitted_by}`].filter(Boolean).join(' ');
         meta.textContent = [preview ? 'Preview, not published' : '', added].filter(Boolean).join(' \u00b7 ');
         const facts = [];

@@ -4,5 +4,6 @@
   "created": "2026-12-20",
   "tags": ["code", "tool"],
   "made_with": "Claude",
+  "repo_uri": "https://github.com/hsimah-services/artechive/tree/main/examples/fiddle",
   "prompt": "A clone of a code fiddle: three text areas for HTML, CSS and JS and an iframe that runs the three together."
 }

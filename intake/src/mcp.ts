@@ -52,6 +52,10 @@ const metaSchema = z.object({
   tags: z.array(z.string()).optional().describe('Lowercase kebab-case tags, e.g. ["video", "tool"]'),
   made_with: z.string().optional().describe('Agent or model that made it, e.g. "Claude"'),
   prompt: z.string().optional().describe('The original ask in a sentence or two, without personal details'),
+  repo_uri: z
+    .string()
+    .optional()
+    .describe('http(s) URL of the source code, if it lives in a repo; the library button menu links to it. Leave it out rather than guess.'),
   hide_library_button: z
     .boolean()
     .optional()

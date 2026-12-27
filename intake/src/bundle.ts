@@ -12,6 +12,8 @@ export const ENTRY: Record<Kind, string> = { html: 'index.html', md: 'index.md' 
 
 export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SEGMENT_RE = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
+/** A web page to link to: http(s), no credentials. validate.sh has the same rule. */
+const REPO_URI_RE = /^https?:\/\/[^\s/?#@]+([/?#]\S*)?$/;
 const TEXT_EXT = /\.(html?|css|m?js|md|json|txt|svg|csv|xml|tsv)$/i;
 
 export interface InFile {
@@ -26,6 +28,8 @@ export interface Meta {
   tags?: string[];
   made_with?: string;
   prompt?: string;
+  /** Web page of the source code; the library button's menu links to it. */
+  repo_uri?: string;
   /** true to leave out artechive's library button on this artefact's page. */
   hide_library_button?: boolean;
 }
@@ -62,6 +66,7 @@ export function parseBundle(
   if (!(KINDS as readonly string[]).includes(kind)) problems.push(`kind must be one of ${KINDS.join(', ')}`);
   if (!meta || typeof meta.title !== 'string' || !meta.title.trim()) problems.push('meta.title is required');
   if (!meta || typeof meta.description !== 'string' || !meta.description.trim()) problems.push('meta.description is required');
+  if (meta && meta.repo_uri !== undefined && (typeof meta.repo_uri !== 'string' || !REPO_URI_RE.test(meta.repo_uri))) problems.push('meta.repo_uri must be an http(s) URL without a username or password');
   if (meta && meta.hide_library_button !== undefined && typeof meta.hide_library_button !== 'boolean') problems.push('meta.hide_library_button must be true or false');
   if (!Array.isArray(files) || files.length === 0) problems.push('files must not be empty');
   if (files.length > limits.maxFiles) problems.push(`at most ${limits.maxFiles} files`);
@@ -122,6 +127,7 @@ export function artefactJson(meta: Meta, created: string, submittedBy: string): 
   if (meta.tags?.length) doc.tags = meta.tags;
   if (meta.made_with) doc.made_with = meta.made_with;
   if (meta.prompt) doc.prompt = meta.prompt;
+  if (meta.repo_uri) doc.repo_uri = meta.repo_uri;
   if (meta.hide_library_button === true) doc.hide_library_button = true;
   doc.submitted_by = submittedBy;
   return JSON.stringify(doc, null, 2) + '\n';

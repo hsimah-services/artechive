@@ -343,6 +343,23 @@ describe('intake service', () => {
     assert.deepEqual(readdirSync(previewDir), []);
   });
 
+  test('records repo_uri, and refuses anything but a plain web URL', async () => {
+    const c = await mcp();
+    const files = [{ path: 'index.html', content: page('sourced') }];
+    const repo_uri = 'https://github.com/example/sourced';
+    const done = await settle(c, (await call(c, 'submit_artefact', { slug: 'sourced', kind: 'html', meta: { ...meta, repo_uri }, files })).json().id);
+    assert.equal(done.status, 'committed', JSON.stringify(done));
+    assert.equal(JSON.parse(fj.files.get('artefacts/sourced/artefact.json')!.toString()).repo_uri, repo_uri);
+    await c.close();
+    for (const bad of ['javascript:alert(1)', 'git@github.com:example/sourced.git', 'https://user:token@example.com/x', 'https://example.com/a b', '', 7]) {
+      assert.throws(
+        () => parseBundle({ slug: 'sourced-bad', kind: 'html', meta: { ...meta, repo_uri: bad as string }, files }, { maxBytes: 1000, maxFiles: 5 }),
+        /repo_uri must be an http\(s\) URL/,
+        String(bad),
+      );
+    }
+  });
+
   test('records hide_library_button only when it is true, and refuses other values', async () => {
     const c = await mcp();
     const files = [{ path: 'index.html', content: page('kiosk') }];
