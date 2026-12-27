@@ -1,8 +1,19 @@
-# artechive: nginx serving the gallery and viewers (baked in) and the
+# artechive: nginx serving the gallery, viewers and extensions (baked in) and the
 # artefacts published by artechive-sync (volume at /srv/voyagr).
+# Installs the extensions listed in artechive.json (see docs/extensions.md).
+FROM docker.io/library/alpine:3.25.0 AS extensions
+RUN apk add --no-cache jq
+WORKDIR /build
+COPY scripts/install-extensions.sh scripts/
+COPY site/ site/
+COPY artechive.json ./
+COPY extensions/ extensions/
+RUN sh scripts/install-extensions.sh -c artechive.json -s site -o /installed
+
 FROM docker.io/nginxinc/nginx-unprivileged:1.30.6-alpine
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY site/ /usr/share/nginx/html/
+COPY --from=extensions /installed/ /usr/share/nginx/html/
 # site/favicon.ico and site/apple-touch-icon.png are rendered from the same SVG:
 #   magick -background none -density 600 assets/artichive-app-icon.svg -resize 256x256 /tmp/i.png
 #   magick /tmp/i.png -define icon:auto-resize=48,32,16 site/favicon.ico
