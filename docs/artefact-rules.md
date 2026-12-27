@@ -1,6 +1,6 @@
 # Artefact rules
 
-An artefact is one small, self-contained page (HTML/CSS/JS), document (Markdown) or n8n workflow that an agent made and someone wants to keep. Artefacts live in the **voyagr** repo (`hsimah-services/voyagr`), one folder each. Artechive serves them at `https://artefacts.loft.hsimah.com/a/<slug>/`. There is no backend: the server only hands out files.
+An artefact is one small, self-contained page (HTML/CSS/JS) or document (Markdown) that an agent made and someone wants to keep. Artefacts live in the **voyagr** repo (`hsimah-services/voyagr`), one folder each. Artechive serves them at `https://artefacts.loft.hsimah.com/a/<slug>/`. There is no backend: the server only hands out files.
 
 To add, update or delete one, use the artechive intake service (MCP at `https://artefacts.loft.hsimah.com/mcp`). Don't push to voyagr directly. The intake service runs these checks, then a lint pass and a model review, and commits for you with you as the author.
 
@@ -9,7 +9,7 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
 ## Rules
 
 1. ✔ **One folder, one slug.** `artefacts/<slug>/`, where the slug is lowercase kebab-case (`mirror-teleprompter`). The slug is the URL, so it is **never renamed**. A deleted slug goes into `retired.json` and can **never be reused**: its URL answers "this artefact was removed".
-2. ✔ **One entry file:** `index.html` for a page, `index.md` for a document, or `workflow.json` for an n8n workflow. Never more than one. A Markdown artefact opens in the shared viewer at `/md/`, and a workflow opens in the n8n viewer at `/n8n/`.
+2. ✔ **One entry file:** `index.html` for a page or `index.md` for a document. Never both. A Markdown artefact opens in the shared viewer at `/md/`.
 3. ✔ **Self-contained and relative.** Everything the page needs sits inside its folder and is referenced by relative path (`./app.js`, `img/a.png`). Don't use root-absolute paths (`/x.js`). The one exception is `href="/"`, which links back to the gallery. There is no build step: no npm, no bundler, no `package.json`, no `node_modules`.
 4. ✔ **No outside network.** Never load scripts, styles, fonts or images from another host (CDNs, Google Fonts) and never `fetch` another host. Download any library into `vendor/` inside the folder, pinned to an exact version, keeping its licence file next to it. Use system fonts, or vendor a font file. The server sends this Content-Security-Policy on every response, so a CDN link simply won't work:
 
@@ -40,16 +40,6 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
 **Theme (optional).** To match the library's look, copy `https://artefacts.loft.hsimah.com/theme.css` into your folder (for example as `artechive-theme.css`), link it relatively, and use its variables: `--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--on-deep`, `--warn`, the palette colours (`--night`, `--forest`, `--moss`, `--fern`, `--leaf`, `--sprout`, `--parch`, `--gold`, `--bark`, `--plum`), `--sans` and `--mono`. It sets colours and font stacks only, and follows light and dark mode. Copy it rather than linking to `/theme.css`, so the artefact stays self-contained.
 
 A good artefact also works on a phone (around 400px wide), works in both light and dark mode, and starts with useful sample content rather than a blank screen.
-
-## n8n workflows
-
-Use this for a workflow that doesn't belong to any one repo but is worth keeping. A workflow artefact is archived, never imported or run automatically. The viewer shows its graph, nodes and the credentials it expects, and has a button to copy it for pasting into n8n.
-
-- ✔ `workflow.json` is an n8n export (`nodes`, `connections`) saved **inactive** (`"active": false`), with **no `pinData`**, since pinned executions hold real data.
-- ✔ Credentials appear only as references (`{"id", "name"}`), which is how n8n exports them. Never paste secrets into parameters.
-- Lint **errors**: Execute Command and SSH nodes; Code nodes that reach the host (`require`, `child_process`, `process.env`, Python `os`/`subprocess`). These are valid n8n but not allowed here for now.
-- Lint **warnings**: HTTP Request nodes calling hosts outside the loft (`*.loft.hsimah.com`, helarctos); Webhooks without authentication; sensitive credential types (SSH, cloud, Google, GitHub, OAuth2, databases, mail).
-- Write the `description` so a reader knows what the workflow does and what it needs before importing it.
 
 ## voyagr layout
 

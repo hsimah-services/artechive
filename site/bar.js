@@ -3,8 +3,8 @@
 // with a way back to the library and what the artefact is, read from its
 // artefact.json; moving off it shrinks it back to the logo. nginx adds this
 // script to every HTML page under /a/<slug>/ and /preview/<token>/, and the
-// Markdown and n8n viewers load it with data-viewer (the artefact is then the
-// one in ?src=). It draws only on an artefact's own page, never inside a frame,
+// Markdown viewer loads it with data-viewer (the artefact is then the one in
+// ?src=). It draws only on an artefact's own page, never inside a frame,
 // and lives in a shadow root so neither side's CSS reaches the other. Hiding it
 // is remembered per artefact in localStorage, and an artefact can leave it out
 // altogether with "hide_library_button": true in its artefact.json. It also
