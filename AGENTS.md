@@ -16,7 +16,7 @@ scripts/validate.sh   artefact rule checks: sh scripts/validate.sh -d DIR [-r re
 scripts/catalog.sh    builds catalog.json for the gallery: sh scripts/catalog.sh DIR
 scripts/install-extensions.sh  checks the extensions in artechive.json and copies them into the web root
 scripts/fill-instance.sh  puts the instance's addresses into the pages, skill and CLI the web image serves
-scripts/artechive     CLI over the intake REST API (submit, status, list, get, delete, rules)
+scripts/artechive     CLI over the intake REST API (submit, status, list, templates, get, delete, rules)
 .llms/skills/         the artefact-intake skill agents follow to submit
 .claude/skills/       pointer so Claude Code finds that skill; keep its description in step
 sync/sync.sh          artechive-sync: pulls voyagr, validates, publishes atomically
@@ -27,7 +27,7 @@ compose.dev.yaml      local preview serving examples/
 examples/             sample artefacts for local runs and CI
 artechive.json        which extensions to install, and where (empty list in git)
 extensions/           built extension folders to install; contents are gitignored
-test/                 installer, fill-instance and sync tests, and the hello extension fixture (not in examples/, where every folder is an artefact)
+test/                 template rule, installer, fill-instance and sync tests, and the hello extension fixture (not in examples/, where every folder is an artefact)
 docs/                 artefact rules (served to agents), extensions and deployment notes
 ```
 
@@ -38,6 +38,8 @@ Three containers, defined in `deploy/compose.yaml` and configured by `deploy/.en
 - **artechive**: nginx with `site/` baked in, plus the intake skill and CLI at `/skills/` for `/agents/`. It serves `/a/<slug>/` and `catalog.json` from the volume that artechive-sync publishes, and `/preview/<token>/` from the volume intake writes previews to. A retired slug answers 410 with `site/gone.html`. A folder with `index.md` redirects to `/md/`. `sub_filter` adds `site/bar.js` (the library button) after `<head>` on artefact HTML.
 - **artechive-sync**: every 5 minutes it fetches voyagr's `main`. A new commit is checked with `validate.sh`, gets a `catalog.json`, and is swapped in by renaming a symlink. A commit that fails validation is never published, and the last good one stays live. It also refuses to replace live artefacts with an empty tree unless `ALLOW_EMPTY=1`.
 - **artechive-intake**: the MCP (`/mcp`) and REST (`/api/*`) service agents submit through. `preview_artefact` runs validate.sh and lint only and writes the result to the previews volume for an hour, without committing. Each submission runs validate.sh, then lint (`intake/src/lint.ts`, levels from `policy.json`), then the model review (`intake/src/review.ts`, an OpenAI-compatible endpoint, such as llama-swap), one at a time. A pass is committed to voyagr by the bot with the submitter as author, and the commit message records every check's result.
+
+Templates are artefacts whose `artefact.json` has a `template` object naming the files to fill in. An artefact made from one (`from_template`) is submitted with only those files. Intake copies the rest from voyagr's `main` before the checks run, so each artefact stays complete on its own, and tells the reviewer which files it copied instead of showing them. `examples/fiddle` is the template for code snippets.
 
 Extensions are prebuilt static folders baked into the artechive image. While the image builds, `scripts/install-extensions.sh` checks the extensions listed in `artechive.json`, copies each to its own path, such as `/agua/`, and writes `/extensions.json`, which the gallery reads to link to them. See [docs/extensions.md](docs/extensions.md).
 
@@ -61,6 +63,7 @@ Lint is where quality rules go. Each rule has a level in `intake/policy.json`: `
 
 ```sh
 sh scripts/validate.sh -d examples                 # check the example artefacts
+sh test/validate-template.test.sh                  # test the rules for template and from_template
 sh test/install-extensions.test.sh                 # test the extension installer
 sh test/fill-instance.test.sh                      # test filling in the instance's addresses
 sh test/sync-source-url.test.sh                    # test the source link sync publishes

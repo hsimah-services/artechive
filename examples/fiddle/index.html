@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Code fiddle</title>
+<title>Code snippet</title>
 <style>
 :root{
   color-scheme:light dark;
@@ -102,10 +102,10 @@ textarea::selection{background:var(--acc-soft)}
 <header class="bar">
   <a class="brand" href="/" title="Back to the archive">
     <span class="logo" aria-hidden="true">&lt;/&gt;</span>
-    <span><b>Code fiddle</b><small>HTML, CSS and JavaScript, run in a sandbox</small></span>
+    <span><b id="title">Code snippet</b><small id="about">HTML, CSS and JavaScript, run in a sandbox</small></span>
   </a>
   <label class="switch" title="Run automatically a moment after you stop typing"><input type="checkbox" id="auto" checked> Auto-run</label>
-  <button class="btn" id="reset" type="button" title="Replace all three panes with the example">Reset</button>
+  <button class="btn" id="reset" type="button" title="Undo your edits in all three panes">Reset</button>
   <button class="btn primary" id="run" type="button" title="Run (Ctrl+Enter)">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Run <kbd class="hint" id="kbd">Ctrl ↵</kbd>
   </button>
@@ -114,15 +114,18 @@ textarea::selection{background:var(--acc-soft)}
 <main>
   <div class="col editors">
     <section class="pane">
-      <div class="pane-head"><span class="dot html"></span><label for="html">HTML</label></div>
+      <div class="pane-head"><span class="dot html"></span><label for="html">HTML</label>
+        <span class="tools"><button class="mini" type="button" data-copy="html" aria-label="Copy the HTML">Copy</button></span></div>
       <textarea id="html" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
     </section>
     <section class="pane">
-      <div class="pane-head"><span class="dot css"></span><label for="css">CSS</label></div>
+      <div class="pane-head"><span class="dot css"></span><label for="css">CSS</label>
+        <span class="tools"><button class="mini" type="button" data-copy="css" aria-label="Copy the CSS">Copy</button></span></div>
       <textarea id="css" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
     </section>
     <section class="pane">
-      <div class="pane-head"><span class="dot js"></span><label for="js">JavaScript</label></div>
+      <div class="pane-head"><span class="dot js"></span><label for="js">JavaScript</label>
+        <span class="tools"><button class="mini" type="button" data-copy="js" aria-label="Copy the JavaScript">Copy</button></span></div>
       <textarea id="js" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
     </section>
   </div>
@@ -140,96 +143,57 @@ textarea::selection{background:var(--acc-soft)}
   </div>
 </main>
 
-<!-- The example the page opens with. Kept in inert <template>s so it is easy to read and edit. -->
-<template id="ex-html"><div class="card">
-  <h1>Hello, fiddle 👋</h1>
-  <p>Edit the panes on the left. The preview re-runs as you type.</p>
-  <button id="counter">Clicked <span>0</span> times</button>
-</div>
-</template>
-<template id="ex-css">body {
-  margin: 0;
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  font-family: system-ui, sans-serif;
-  background: linear-gradient(135deg, #f6d5f7, #fbe9d7);
-}
-
-.card {
-  padding: 2rem 2.5rem;
-  border-radius: 20px;
-  background: white;
-  box-shadow: 0 20px 40px rgb(0 0 0 / .12);
-  text-align: center;
-}
-
-h1 { margin: 0 0 .25rem; }
-p  { color: #666; }
-
-#counter {
-  font: 600 1rem system-ui, sans-serif;
-  padding: .8rem 1.4rem;
-  border: 0;
-  border-radius: 999px;
-  color: white;
-  background: linear-gradient(135deg, #6d5dfc, #c056e6);
-  cursor: pointer;
-  transition: transform .1s;
-}
-#counter:active { transform: scale(.96); }
-</template>
-<template id="ex-js">// Runs in a sandboxed frame. console.log shows up in the console below.
-// Note: eval() and new Function() are blocked here by the page's security policy.
-const button = document.querySelector('#counter');
-const label = button.querySelector('span');
-let clicks = 0;
-
-button.addEventListener('click', () => {
-  clicks += 1;
-  label.textContent = clicks;
-  console.log('click', clicks);
-  if (clicks % 5 === 0) console.warn(clicks + ' clicks! Take a break?');
-});
-
-console.log('Ready. Click the button.');
-</template>
-
+<!--
+  This page is a template: every snippet made from it has this same file, and
+  brings its own snippet.html, snippet.css and snippet.js. A snippet that needs
+  no CSS, say, leaves that file out. The title comes from artefact.json.
+-->
 <script>
-(() => {
+(async () => {
   'use strict';
   const $ = (id) => document.getElementById(id);
   const ed = { html: $('html'), css: $('css'), js: $('js') };
-  // HTML is read back as markup; CSS and JS as plain text (innerHTML would escape & < >).
-  const example = {
-    html: $('ex-html').innerHTML,
-    css: $('ex-css').content.textContent,
-    js: $('ex-js').content.textContent,
-  };
+  const read = (path) => fetch(path, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : ''))
+    .then((text) => text.replace(/\r\n?/g, '\n')) // as a textarea does, so an unedited pane compares equal
+    .catch(() => '');
+  const [html, css, js, manifest] = await Promise.all(['./snippet.html', './snippet.css', './snippet.js', './artefact.json'].map(read));
+  const original = { html, css, js };
+  try {
+    const { title, description } = JSON.parse(manifest);
+    document.title = $('title').textContent = title;
+    $('about').textContent = $('about').title = description;
+  } catch (e) { /* no manifest: keep the general title */ }
 
   const auto = $('auto'), stage = $('stage'), log = $('log'), count = $('count'), stamp = $('stamp');
-  const KEY = 'artechive.fiddle.v1';
+  // Every artefact shares one localStorage, so each snippet needs a key of its
+  // own. The fiddle keeps the one it had before it was a template. A preview
+  // has no slug and saves nothing.
+  const slug = (/^\/a\/([^/]+)\//.exec(location.pathname) || [])[1];
+  const KEY = slug && (slug === 'fiddle' ? 'artechive.fiddle.v1' : 'artechive.fiddle.v1:' + slug);
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   if (isMac) { $('kbd').textContent = '⌘ ↵'; $('run').title = 'Run (⌘+Enter)'; }
 
   // ---- Saved work -------------------------------------------------------
   function load() {
+    if (!KEY) return null;
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (saved && typeof saved === 'object') return saved;
-    } catch (e) { /* storage unavailable or corrupt: start from the example */ }
+      // Edits to an older version of the snippet would hide the new one.
+      if (saved && typeof saved === 'object' && (!saved.original || JSON.stringify(saved.original) === JSON.stringify(original))) return saved;
+    } catch (e) { /* storage unavailable or corrupt: start from the original */ }
     return null;
   }
   function save() {
+    if (!KEY) return;
     try {
       localStorage.setItem(KEY, JSON.stringify({
-        html: ed.html.value, css: ed.css.value, js: ed.js.value, auto: auto.checked,
+        html: ed.html.value, css: ed.css.value, js: ed.js.value, auto: auto.checked, original,
       }));
     } catch (e) { /* private mode or quota: work just isn't kept */ }
   }
   const saved = load();
   for (const k of ['html', 'css', 'js']) {
-    ed[k].value = saved && typeof saved[k] === 'string' ? saved[k] : example[k];
+    ed[k].value = saved && typeof saved[k] === 'string' ? saved[k] : original[k];
   }
   if (saved && typeof saved.auto === 'boolean') auto.checked = saved.auto;
 
@@ -404,11 +368,24 @@ addEventListener('securitypolicyviolation',function(e){
   });
   $('run').addEventListener('click', run);
   $('clear').addEventListener('click', clearLog);
+  for (const button of document.querySelectorAll('[data-copy]')) {
+    button.addEventListener('click', async () => {
+      const ta = ed[button.dataset.copy];
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        button.textContent = 'Copied';
+      } catch (e) {
+        ta.select();
+        button.textContent = 'Selected';
+      }
+      setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+    });
+  }
   auto.addEventListener('change', () => { save(); if (auto.checked) run(); });
   $('reset').addEventListener('click', () => {
-    const edited = ['html', 'css', 'js'].some((k) => ed[k].value !== example[k]);
-    if (edited && !confirm('Replace all three panes with the example? Your current code will be lost.')) return;
-    for (const k of ['html', 'css', 'js']) ed[k].value = example[k];
+    const edited = ['html', 'css', 'js'].some((k) => ed[k].value !== original[k]);
+    if (edited && !confirm('Undo your edits in all three panes? They will be lost.')) return;
+    for (const k of ['html', 'css', 'js']) ed[k].value = original[k];
     save();
     run();
   });

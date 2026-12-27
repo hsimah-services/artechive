@@ -56,7 +56,20 @@ const metaSchema = z.object({
     .boolean()
     .optional()
     .describe("true to leave out artechive's logo button (top-right corner) on this page, e.g. for a full-screen tool. Leave it out otherwise."),
+  from_template: z
+    .string()
+    .optional()
+    .describe('Slug of the template to make this from (see list_templates). Then send only the files the template says to fill in, plus any extra ones they use; the service adds the rest.'),
+  template: z
+    .object({
+      use_for: z.string().describe('What agents should use this template for'),
+      files: z.record(z.string(), z.string()).describe('The files to fill in: path to a note on what goes in it. Every other file is copied unchanged into each artefact made from it.'),
+    })
+    .optional()
+    .describe('Makes this artefact a template for others. Only when the user asks for a template.'),
 });
+
+const filesSchema = z.array(fileSchema).describe('Every file of the artefact. With meta.from_template, only the files to fill in');
 
 export function buildMcpServer(service: IntakeService, caller: Caller): McpServer {
   const server = new McpServer(
@@ -64,7 +77,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
     {
       instructions:
         `Artechive keeps small self-contained web pages (HTML/CSS/JS) and Markdown documents that agents make, at ${service.publicUrl}. ` +
-        'Read get_rules before making or submitting an artefact. preview_artefact serves a draft at a private, temporary URL without committing it. submit_artefact is asynchronous: poll get_submission every 15-30 seconds until the status is committed, unchanged, blocked, rejected or error. ' +
+        'Read get_rules before making or submitting an artefact. Call list_templates before building anything: when a template fits, use it, so that similar things share one layout. preview_artefact serves a draft at a private, temporary URL without committing it. submit_artefact is asynchronous: poll get_submission every 15-30 seconds until the status is committed, unchanged, blocked, rejected or error. ' +
         'Only pass force when the user, having seen the warnings, insists; never force on your own judgement.',
     },
   );
@@ -77,6 +90,19 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
       annotations: { readOnlyHint: true },
     },
     () => guard(() => service.rules()),
+  );
+
+  server.registerTool(
+    'list_templates',
+    {
+      title: 'Templates',
+      description:
+        'Ready-made layouts for common kinds of artefact, such as a code snippet. Call this before building something new. ' +
+        'If one fits, write only the files it lists (its notes say what goes in each) and submit them with meta.from_template set to its slug and its kind. ' +
+        'The service adds the rest of the page, so there is no need to fetch or copy the template.',
+      annotations: { readOnlyHint: true },
+    },
+    () => guard(() => service.listTemplates()),
   );
 
   server.registerTool(
@@ -95,7 +121,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
           .enum(['html', 'md'])
           .describe('"html" needs index.html; "md" needs index.md (opens in the Markdown viewer)'),
         meta: metaSchema.describe('Becomes artefact.json; do not send artefact.json as a file'),
-        files: z.array(fileSchema).describe('Every file of the artefact'),
+        files: filesSchema,
         clobber_slug: z.boolean().optional().describe('true to replace the existing artefact with this slug; its whole folder is overwritten'),
         force: z
           .object({ reason: z.string().describe("The user's reason for overriding the warnings, in their words") })
@@ -119,7 +145,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
         slug: z.string().describe('The slug it will have, lowercase kebab-case'),
         kind: z.enum(['html', 'md']),
         meta: metaSchema.describe('As for submit_artefact'),
-        files: z.array(fileSchema).describe('Every file of the artefact'),
+        files: filesSchema,
       },
     },
     ({ slug, kind, meta, files }) => guard(() => service.preview(caller, { slug, kind, meta, files })),
@@ -140,7 +166,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
     'list_artefacts',
     {
       title: 'List artefacts',
-      description: 'Published artefacts, newest first. Filter by text (slug, title, description, tags) or kind.',
+      description: 'Published artefacts, newest first. Filter by text (slug, title, description, tags, template it was made from) or kind.',
       inputSchema: {
         query: z.string().optional().describe('Text to search for'),
         kind: z.enum(['html', 'md']).optional(),
@@ -154,7 +180,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
     'get_artefact',
     {
       title: 'Get an artefact',
-      description: 'An artefact\'s metadata and files as committed, e.g. to change it and resubmit with clobber_slug: true. vendor/ files are listed without content unless include_vendor is set.',
+      description: 'An artefact\'s metadata and files as committed, e.g. to change it and resubmit with clobber_slug: true. vendor/ files are listed without content unless include_vendor is set. So are files that come from its template: leave those out when you resubmit.',
       inputSchema: {
         slug: z.string(),
         include_vendor: z.boolean().optional(),

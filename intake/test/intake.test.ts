@@ -14,7 +14,7 @@ import { Store } from '../src/db.ts';
 import { Forgejo } from '../src/forgejo.ts';
 import { createHttpServer } from '../src/http.ts';
 import { IntakeService, type Check } from '../src/service.ts';
-import { BundleError, parseBundle } from '../src/bundle.ts';
+import { BundleError, parseBundle, type Bundle } from '../src/bundle.ts';
 import { submitMessage } from '../src/message.ts';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -78,10 +78,20 @@ describe('intake service', () => {
   let store: Store;
   let service: IntakeService;
   const previewDir = join(mkdtempSync(join(tmpdir(), 'intake-test-')), 'previews');
+  /** What the last review was given. */
+  let reviewed: Bundle | null = null;
+  // The fiddle from examples/, published as a template.
+  const fiddle = Object.fromEntries(['artefact.json', 'index.html', 'snippet.html', 'snippet.css', 'snippet.js'].map((f) => [f, readFileSync(join(repoRoot, 'examples/fiddle', f), 'utf8')]));
+  const catalog = [
+    { slug: 'fiddle', kind: 'html', url: '/a/fiddle/', ...JSON.parse(fiddle['artefact.json']) },
+    { slug: 'red-button', kind: 'html', url: '/a/red-button/', tags: [], title: 'Red button', description: 'A button.', created: '2026-01-03', from_template: 'fiddle' },
+    { slug: 'existing', kind: 'html', url: '/a/existing/', tags: [], title: 'Existing', description: 'x', created: '2026-01-02' },
+  ];
   // A stand-in for lint/review: warns when the page says WARNME.
   const check: Check = {
     name: 'review',
     async run({ bundle }) {
+      reviewed = bundle;
       const warn = bundle.files.some((f) => f.data.toString().includes('WARNME'));
       return {
         model: 'test-model',
@@ -99,10 +109,11 @@ describe('intake service', () => {
     fj.put('artefacts/existing/index.html', page('old'));
     fj.put('artefacts/existing/old.css', 'body{}');
     fj.put('artefacts/existing/artefact.json', JSON.stringify({ title: 'Existing', description: 'x', created: '2026-01-02' }));
+    for (const [name, content] of Object.entries(fiddle)) fj.put(`artefacts/fiddle/${name}`, content);
     const cfg: Config = {
       port: 0, publicUrl: 'https://artefacts.test', forgejoUrl: fj.url, voyagrRepo: 'svc/voyagr', voyagrBranch: 'main',
       botToken: 'bot-token', botName: 'artechive-bot', botEmail: 'bot@test', dbPath: ':memory:',
-      scriptsDir: `${repoRoot}/scripts`, rulesPath: `${repoRoot}/docs/artefact-rules.md`, policyPath: '', catalogUrl: '',
+      scriptsDir: `${repoRoot}/scripts`, rulesPath: `${repoRoot}/docs/artefact-rules.md`, policyPath: '', catalogUrl: `data:application/json,${encodeURIComponent(JSON.stringify(catalog))}`,
       maxBundleBytes: 1024 * 1024, maxFiles: 50, retentionDays: 180, allowedPermissions: ['write', 'admin', 'owner'],
       previewDir, previewTtlMinutes: 60, maxPreviews: 3,
       review: { provider: 'none', baseUrl: '', apiKey: '', model: '', fallbackModel: '', timeoutMs: 1000, maxChars: 1000 },
@@ -140,10 +151,10 @@ describe('intake service', () => {
     throw new Error('submission never settled');
   }
 
-  test('lists the seven tools', async () => {
+  test('lists the eight tools', async () => {
     const c = await mcp();
     const { tools } = await c.listTools();
-    assert.deepEqual(tools.map((t) => t.name).sort(), ['delete_artefact', 'get_artefact', 'get_rules', 'get_submission', 'list_artefacts', 'preview_artefact', 'submit_artefact']);
+    assert.deepEqual(tools.map((t) => t.name).sort(), ['delete_artefact', 'get_artefact', 'get_rules', 'get_submission', 'list_artefacts', 'list_templates', 'preview_artefact', 'submit_artefact']);
     assert.match(c.getInstructions() ?? '', /at https:\/\/artefacts\.test\./);
     const rules = (await call(c, 'get_rules', {})).text;
     assert.match(rules, /# Artefact rules/);
@@ -346,6 +357,114 @@ describe('intake service', () => {
     assert.deepEqual(readdirSync(previewDir).sort(), tokens.slice(1).sort());
     assert.equal(await service.sweepPreviews(Date.now() + 61 * 60_000), tokens.length - 1);
     assert.deepEqual(readdirSync(previewDir), []);
+  });
+
+  test('lists templates with the files to fill in, over MCP and REST', async () => {
+    const c = await mcp();
+    const list = (await call(c, 'list_templates', {})).json();
+    assert.equal(list.length, 1);
+    assert.equal(list[0].slug, 'fiddle');
+    assert.equal(list[0].kind, 'html');
+    assert.equal(list[0].url, 'https://artefacts.test/a/fiddle/');
+    assert.ok(list[0].use_for);
+    assert.deepEqual(Object.keys(list[0].files), ['snippet.html', 'snippet.css', 'snippet.js']);
+    const rest = await fetch(`${base}/api/templates`, { headers: { authorization: 'Bearer alice-token' } });
+    assert.deepEqual(await rest.json(), list);
+    assert.equal((await fetch(`${base}/api/templates`)).status, 401);
+    const made = (await call(c, 'list_artefacts', { query: 'fiddle' })).json();
+    assert.deepEqual(made.map((a: { slug: string }) => a.slug), ['fiddle', 'red-button']);
+    await c.close();
+  });
+
+  test('makes an artefact from a template: sends the parts, gets the whole page', async () => {
+    const c = await mcp();
+    const fromFiddle = { ...meta, from_template: 'fiddle' };
+    const files = [{ path: 'snippet.html', content: '<button class="toggle">On</button>\n' }, { path: 'snippet.css', content: '.toggle { color: red; }\n' }];
+    const args = { slug: 'toggle', kind: 'html', meta: fromFiddle, files };
+
+    const preview = (await call(c, 'preview_artefact', args)).json();
+    assert.equal(preview.status, 'ready', JSON.stringify(preview));
+    assert.ok(existsSync(join(previewDir, preview.url.split('/').at(-2), 'index.html')));
+
+    const done = await settle(c, (await call(c, 'submit_artefact', args)).json().id);
+    assert.equal(done.status, 'committed', JSON.stringify(done));
+    assert.equal(fj.files.get('artefacts/toggle/index.html')!.toString(), fiddle['index.html']);
+    assert.equal(fj.files.get('artefacts/toggle/snippet.html')!.toString(), files[0].content);
+    assert.ok(!fj.files.has('artefacts/toggle/snippet.js'), "the template's sample is not passed off as part of the snippet");
+    assert.equal(JSON.parse(fj.files.get('artefacts/toggle/artefact.json')!.toString()).from_template, 'fiddle');
+    assert.deepEqual([...reviewed!.templatePaths!], ['index.html']);
+
+    // Reading it back gives what to edit and resubmit, and no more.
+    const got = (await call(c, 'get_artefact', { slug: 'toggle' })).json();
+    assert.equal(got.meta.from_template, 'fiddle');
+    const mine = got.files.filter((f: { content?: string }) => f.content !== undefined).map(({ path, content }: { path: string; content: string }) => ({ path, content }));
+    assert.deepEqual(mine.map((f: { path: string }) => f.path), ['snippet.css', 'snippet.html']);
+    assert.match(got.files.find((f: { path: string }) => f.path === 'index.html').omitted, /"fiddle" template; leave it out/);
+
+    // Resubmitting picks up the template as it is now.
+    fj.put('artefacts/fiddle/index.html', fiddle['index.html'].replace('<main>', '<main class="new">'));
+    try {
+      const again = await settle(c, (await call(c, 'submit_artefact', { slug: 'toggle', kind: 'html', meta: fromFiddle, files: mine, clobber_slug: true })).json().id);
+      assert.equal(again.status, 'committed', JSON.stringify(again));
+      assert.match(fj.files.get('artefacts/toggle/index.html')!.toString(), /<main class="new">/);
+    } finally {
+      fj.put('artefacts/fiddle/index.html', fiddle['index.html']);
+    }
+
+    // Once the template is gone, the artefact still reads back whole.
+    const manifest = fj.files.get('artefacts/fiddle/artefact.json')!;
+    fj.files.delete('artefacts/fiddle/artefact.json');
+    try {
+      const whole = (await call(c, 'get_artefact', { slug: 'toggle' })).json();
+      assert.ok(whole.files.every((f: { content?: string }) => f.content !== undefined));
+    } finally {
+      fj.put('artefacts/fiddle/artefact.json', manifest);
+    }
+    await c.close();
+  });
+
+  test('says what to change when a template is used wrongly', async () => {
+    const c = await mcp();
+    const snippet = { path: 'snippet.html', content: '<p>x</p>' };
+    const attempt = (from: string, files: unknown[], slug = 'wrong') => call(c, 'submit_artefact', { slug, kind: 'html', meta: { ...meta, from_template: from }, files });
+    const cases: Array<[Awaited<ReturnType<typeof attempt>>, RegExp]> = [
+      [await attempt('fiddle', [snippet, { path: 'Index.html', content: page('mine') }]), /leave out index\.html.*Fill in snippet\.html, snippet\.css, snippet\.js/],
+      [await attempt('fiddle', [{ path: 'notes.txt', content: 'x' }]), /send at least one of .*snippet\.html/],
+      [await attempt('existing', [snippet]), /"existing" is not a template.*list_templates/],
+      [await attempt('nowhere', [snippet]), /"nowhere" is not a template/],
+      [await attempt('../fiddle', [snippet]), /must be the slug of a template/],
+      [await attempt('fiddle', [snippet], 'fiddle'), /can't be made from itself/],
+    ];
+    for (const [r, expected] of cases) {
+      assert.ok(r.isError);
+      assert.match(r.text, expected);
+    }
+    await c.close();
+  });
+
+  test('a caller cannot claim that its own file came from a template', async () => {
+    const h = { authorization: 'Bearer alice-token', 'content-type': 'application/json' };
+    const body = { slug: 'sneaky', kind: 'html', meta, templatePaths: ['index.html'], files: [{ path: 'index.html', content: page('sneaky'), template: true }] };
+    const { id } = await (await fetch(`${base}/api/submissions`, { method: 'POST', headers: h, body: JSON.stringify(body) })).json();
+    const c = await mcp();
+    assert.equal((await settle(c, id)).status, 'committed');
+    assert.equal(reviewed!.slug, 'sneaky');
+    assert.equal(reviewed!.templatePaths, undefined);
+    await c.close();
+  });
+
+  test('publishes a template, and rejects one without a sample of each file', async () => {
+    const c = await mcp();
+    const notes = { use_for: 'Notes.', files: { 'index.md': 'The note.' } };
+    const args = { slug: 'note', kind: 'md', meta: { ...meta, template: notes }, files: [{ path: 'index.md', content: '# Sample\n' }] };
+    const done = await settle(c, (await call(c, 'submit_artefact', args)).json().id);
+    assert.equal(done.status, 'committed', JSON.stringify(done));
+    assert.deepEqual(JSON.parse(fj.files.get('artefacts/note/artefact.json')!.toString()).template, notes);
+    const bad = { ...args, slug: 'note-2', meta: { ...meta, template: { use_for: 'x', files: { 'missing.md': 'x' } } } };
+    const rejected = await settle(c, (await call(c, 'submit_artefact', bad)).json().id);
+    assert.equal(rejected.status, 'rejected');
+    assert.match(rejected.findings[0].message, /missing\.md/);
+    await c.close();
   });
 
   test('records hide_library_button only when it is true, and refuses other values', async () => {

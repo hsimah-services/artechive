@@ -110,12 +110,30 @@ for slug in $slugs; do
         (if has("prompt") and ((.prompt | str) | not) then "prompt must be a non-empty string" else empty end),
         (if has("submitted_by") and ((.submitted_by | str) | not) then "submitted_by must be a non-empty string" else empty end),
         (if has("hide_library_button") and (.hide_library_button | type) != "boolean" then "hide_library_button must be true or false" else empty end),
-        (keys - ["title","description","created","tags","made_with","prompt","hide_library_button","submitted_by"] | .[] | "unknown key \"\(.)\" in artefact.json")
+        (if has("from_template") and ((.from_template | type == "string" and test("\\A[a-z0-9]+(-[a-z0-9]+)*\\z")) | not) then "from_template must be the slug of a template" else empty end),
+        (if has("template") and has("from_template") then "an artefact is a template or made from one, not both: keep template or from_template" else empty end),
+        (if has("template") | not then empty
+         elif (.template | type) != "object" then "template must be an object with use_for and files"
+         else .template |
+           (if (.use_for | str) then empty else "template.use_for must be a non-empty string" end),
+           (if (.files | type) == "object" and (.files | length) > 0 and all(.files[]; str) then empty
+            else "template.files must name at least one file to fill in, each with a note on what goes in it" end),
+           (keys - ["use_for","files"] | .[] | "unknown key \"\(.)\" in template")
+         end),
+        (keys - ["title","description","created","tags","made_with","prompt","hide_library_button","template","from_template","submitted_by"] | .[] | "unknown key \"\(.)\" in artefact.json")
       ] | .[]' "$meta")
     if [ -n "$problems" ]; then
       printf '%s\n' "$problems" | while IFS= read -r p; do printf 'ERROR  %s: %s\n' "$slug" "$p"; done
       errors=$((errors + $(printf '%s\n' "$problems" | wc -l)))
     fi
+    # A template's own page has to work, so it holds a sample of every file it asks for.
+    missing=$(jq -r '.template | objects | .files | objects | keys[]' "$meta" | while IFS= read -r f; do
+      case "$f" in
+        /*|*..*|artefact.json) printf '%s\n' "$f" ;;
+        *) [ -f "$dir/$f" ] || printf '%s\n' "$f" ;;
+      esac
+    done)
+    [ -z "$missing" ] || err "$slug" "template.files names files the folder doesn't have: $(echo $missing)"
   fi
 
   # Symlinks could point outside the folder once served.

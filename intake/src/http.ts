@@ -78,6 +78,7 @@ async function handle(service: IntakeService, auth: Auth, req: IncomingMessage, 
   if (path === '/api/artefacts' && method === 'GET') {
     return send(res, 200, await service.list(url.searchParams.get('query') ?? undefined, url.searchParams.get('kind') ?? undefined));
   }
+  if (path === '/api/templates' && method === 'GET') return send(res, 200, await service.listTemplates());
   if ((m = /^\/api\/artefacts\/([a-z0-9-]+)$/.exec(path))) {
     if (method === 'GET') return send(res, 200, await service.get(m[1], url.searchParams.get('include_vendor') === 'true'));
     if (method === 'DELETE') {

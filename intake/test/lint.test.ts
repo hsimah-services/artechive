@@ -23,6 +23,14 @@ test('a clean page has no findings', async () => {
   assert.deepEqual(fs, []);
 });
 
+test('a fragment for a template is not held to the rules for a whole page', async () => {
+  const fs = await lint([
+    { path: 'index.html', content: doc('', '<p>Hi</p>') },
+    { path: 'snippet.html', content: '<h3 class="t">Toggle</h3>\n<label><input type="checkbox"> On</label>\n<button class="toggle">On</button>\n' },
+  ]);
+  assert.deepEqual(fs, []);
+});
+
 test('the artechive theme, copied into an artefact, lints clean', async () => {
   const theme = readFileSync(resolve(import.meta.dirname, '../../site/theme.css'), 'utf8');
   const fs = await lint([
