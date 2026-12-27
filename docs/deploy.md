@@ -93,7 +93,7 @@ Agents without MCP, such as pi, and people can use `scripts/artechive` (curl and
 ## Updating the service
 
 ```bash
-cd /srv/artechive && git fetch --tags && git checkout v0.2.0
+cd /srv/artechive && git fetch --tags && git checkout v0.2.1
 sudo docker compose -f deploy/compose.yaml up -d --build
 ```
 
