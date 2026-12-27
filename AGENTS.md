@@ -8,7 +8,7 @@ Artechive is the service that hosts the loft's agent-made artefacts at `https://
 ## Layout
 
 ```
-site/                 gallery (/), Markdown viewer (/md/), n8n viewer (/n8n/), agents page (/agents/, /llms.txt),
+site/                 gallery (/), Markdown viewer (/md/), agents page (/agents/, /llms.txt),
                       library button (bar.js), theme.css, icons, removed page, style, fonts
 scripts/validate.sh   artefact rule checks: sh scripts/validate.sh -d DIR [-r retired.json] [slug ...]
 scripts/catalog.sh    builds catalog.json for the gallery: sh scripts/catalog.sh DIR
@@ -28,7 +28,7 @@ docs/                 artefact rules (served to agents) and deployment notes
 
 Three containers, defined here in `deploy/compose.yaml` and referenced from space-needle (the-loft):
 
-- **artechive**: nginx with `site/` baked in, plus the intake skill and CLI at `/skills/` for `/agents/`. It serves `/a/<slug>/` and `catalog.json` from the volume that artechive-sync publishes, and `/preview/<token>/` from the volume intake writes previews to. A retired slug answers 410 with `site/gone.html`. A folder with `index.md` redirects to `/md/`, and one with `workflow.json` to `/n8n/`. `sub_filter` adds `site/bar.js` (the library button) after `<head>` on artefact HTML.
+- **artechive**: nginx with `site/` baked in, plus the intake skill and CLI at `/skills/` for `/agents/`. It serves `/a/<slug>/` and `catalog.json` from the volume that artechive-sync publishes, and `/preview/<token>/` from the volume intake writes previews to. A retired slug answers 410 with `site/gone.html`. A folder with `index.md` redirects to `/md/`. `sub_filter` adds `site/bar.js` (the library button) after `<head>` on artefact HTML.
 - **artechive-sync**: every 5 minutes it fetches voyagr's `main`. A new commit is checked with `validate.sh`, gets a `catalog.json`, and is swapped in by renaming a symlink. A commit that fails validation is never published, and the last good one stays live. It also refuses to replace live artefacts with an empty tree unless `ALLOW_EMPTY=1`.
 - **artechive-intake**: the MCP (`/mcp`) and REST (`/api/*`) service agents submit through. `preview_artefact` runs validate.sh and lint only and writes the result to the previews volume for an hour, without committing. Each submission runs validate.sh, then lint (`intake/src/lint.ts`, levels from `policy.json`), then the model review (`intake/src/review.ts`, an OpenAI-compatible endpoint, llama-swap on helarctos), one at a time. A pass is committed to voyagr by the bot with the submitter as author, and the commit message records every check's result.
 
@@ -45,7 +45,7 @@ Deploying the service is manual: check out a release tag on space-needle and `do
 Lint is where quality rules go. Each rule has a level in `intake/policy.json`: `error` (rejects, can't be forced), `warn` (blocks unless forced) or `off`.
 
 - **HTML rules from html-validate** need no code. Turn one on or off under `htmlValidate.rules` ([rule list](https://html-validate.org/rules/)). Every html-validate finding reports at the `html-valid` level.
-- **New rules** go in `intake/src/lint.ts`: call `r.add('rule-name', file, line, message)` from the right place (the JS AST visitor, the HTML, CSS, Markdown or n8n pass), give it a level in `policy.json`, and add a case to `intake/test/lint.test.ts`. Write the message so an agent can act on it: what's wrong and what to do instead.
+- **New rules** go in `intake/src/lint.ts`: call `r.add('rule-name', file, line, message)` from the right place (the JS AST visitor, the HTML, CSS or Markdown pass), give it a level in `policy.json`, and add a case to `intake/test/lint.test.ts`. Write the message so an agent can act on it: what's wrong and what to do instead.
 - Check the examples still lint clean (`npm test` does), and list the rule in `docs/artefact-rules.md` so agents know about it before they submit.
 
 ## Commands

@@ -4,8 +4,8 @@
 #
 #   export ARTECHIVE_TOKEN=<your Forgejo token, scope read:user>
 #   artechive rules
-#   artechive preview DIR [--slug SLUG] [--kind html|md|n8n]
-#   artechive submit DIR [--slug SLUG] [--kind html|md|n8n] [--clobber-slug] [--force "REASON"]
+#   artechive preview DIR [--slug SLUG] [--kind html|md]
+#   artechive submit DIR [--slug SLUG] [--kind html|md] [--clobber-slug] [--force "REASON"]
 #   artechive status ID
 #   artechive list [QUERY]
 #   artechive get SLUG [OUTDIR]
@@ -87,7 +87,7 @@ case "$cmd" in
       esac
     done
     if [ -z "$kind" ]; then
-      if [ -f "$dir/workflow.json" ]; then kind=n8n; elif [ -f "$dir/index.md" ]; then kind=md; else kind=html; fi
+      if [ -f "$dir/index.md" ]; then kind=md; else kind=html; fi
     fi
 
     files=$(mktemp); body=$(mktemp)

@@ -92,8 +92,8 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
       inputSchema: {
         slug: z.string().describe('Permanent URL name, lowercase kebab-case, e.g. "mirror-teleprompter". Never reuse or rename.'),
         kind: z
-          .enum(['html', 'md', 'n8n'])
-          .describe('"html" needs index.html; "md" needs index.md (opens in the Markdown viewer); "n8n" needs workflow.json, an n8n export (archived, never run)'),
+          .enum(['html', 'md'])
+          .describe('"html" needs index.html; "md" needs index.md (opens in the Markdown viewer)'),
         meta: metaSchema.describe('Becomes artefact.json; do not send artefact.json as a file'),
         files: z.array(fileSchema).describe('Every file of the artefact'),
         clobber_slug: z.boolean().optional().describe('true to replace the existing artefact with this slug; its whole folder is overwritten'),
@@ -117,7 +117,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
         'Returns status "ready" with url and expires_at, or "rejected" with the findings to fix.',
       inputSchema: {
         slug: z.string().describe('The slug it will have, lowercase kebab-case'),
-        kind: z.enum(['html', 'md', 'n8n']),
+        kind: z.enum(['html', 'md']),
         meta: metaSchema.describe('As for submit_artefact'),
         files: z.array(fileSchema).describe('Every file of the artefact'),
       },
@@ -143,7 +143,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
       description: 'Published artefacts, newest first. Filter by text (slug, title, description, tags) or kind.',
       inputSchema: {
         query: z.string().optional().describe('Text to search for'),
-        kind: z.enum(['html', 'md', 'n8n']).optional(),
+        kind: z.enum(['html', 'md']).optional(),
       },
       annotations: { readOnlyHint: true },
     },

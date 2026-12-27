@@ -1,8 +1,0 @@
-{
-  "title": "Weekly artefact digest",
-  "description": "n8n workflow that checks the artechive catalog every Monday morning and collects the artefacts added that week, ready for a notification node.",
-  "created": "2026-12-20",
-  "tags": ["n8n", "artechive"],
-  "made_with": "Claude",
-  "prompt": "An example n8n workflow for artechive: a weekly digest of new artefacts."
-}
