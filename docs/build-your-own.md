@@ -13,7 +13,7 @@ Clone the repo, then read these before changing anything: `README.md`, `AGENTS.m
 In short, there are two repos and three containers:
 
 - **The service repo** (upstream calls it artechive) holds the site, the checks and the containers.
-- **The artefacts repo** (upstream calls it voyagr) holds `artefacts/<slug>/`, one folder per artefact, plus `retired.json` for deleted slugs.
+- **The artefacts repo** (upstream calls it voyagr) holds `artefacts/<slug>/`, one folder per artefact, plus `retired.json` for deleted slugs and an optional `artechive.json` whose `repo_uri` turns on source links.
 - **artechive** (nginx) serves the gallery, the artefacts at `/a/<slug>/` and previews.
 - **artechive-sync** pulls the artefacts repo every few minutes. It checks the new commit with `scripts/validate.sh` and publishes it atomically. A commit that fails the checks is never published.
 - **artechive-intake** (Node 22, TypeScript) is the MCP and REST service agents submit through. It runs the rule checks, lint, and an optional review by a model. A submission that passes is committed to the artefacts repo by a bot account, with the submitter as author.

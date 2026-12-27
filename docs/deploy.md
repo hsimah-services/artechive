@@ -99,6 +99,16 @@ sudo docker compose -f deploy/compose.yaml up -d --build
 
 Roll back by checking out the previous tag and running the same command.
 
+## Source links
+
+To give every artefact's library button menu a **Source** link, add an `artechive.json` at the root of voyagr, next to `retired.json`:
+
+```json
+{ "repo_uri": "https://kennl.loft.hsimah.com/hsimah-services/voyagr" }
+```
+
+`repo_uri` is the repo's web page, without a branch or a username. artechive-sync adds the branch it publishes and `artefacts/`, in GitHub's URL style for github.com and Forgejo's for any other host, and puts the result in `status.json` as `source_url`. A bad value is logged and leaves the link out; it never holds back a publish. The file is read when sync publishes a new commit. It has nothing to do with this repo's own `artechive.json`, which lists extensions.
+
 ## Previews
 
 `preview_artefact` writes to the `previews` volume, which artechive-intake mounts read-write at `/previews` and nginx mounts read-only at `/srv/preview`, serving it at `/preview/<token>/`. Caddy needs no change: `/preview/` falls through to nginx with the rest of the site. Intake removes previews after `PREVIEW_TTL_MINUTES` (default 60) and allows at most `MAX_PREVIEWS` (default 50) at once. The volume is disposable: `docker volume rm artechive_previews` while the stack is down clears it.

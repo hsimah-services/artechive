@@ -1,16 +1,16 @@
 // The library button: the artechive logo in the top-right corner of every
-// artefact. Hovering it (or tapping it, or tabbing to it) slides open a
-// menu with a way back to the library, a link to the source code when
-// artefact.json has a repo_uri, and what the artefact is, read from the
-// same file; moving off it shrinks it back to the logo. nginx adds this
+// artefact. Hovering it (or tapping it, or tabbing to it) slides open a menu
+// with a way back to the library, a link to the artefact's folder in the
+// artefacts repo (when /status.json has a source_url), and what the artefact
+// is, read from its artefact.json; moving off it shrinks it back to the logo.
+// nginx adds this
 // script to every HTML page under /a/<slug>/ and /preview/<token>/, and the
-// Markdown viewer loads it with data-viewer (the artefact is then the one
-// in ?src=). It draws only on an artefact's own page, never inside a frame,
-// and lives in a shadow root so neither side's CSS reaches the other.
-// Hiding it is remembered per artefact in localStorage, and an artefact can
-// leave it out altogether with "hide_library_button": true in its
-// artefact.json. It also gives the page artechive's tab icon when the
-// artefact doesn't set one.
+// Markdown viewer loads it with data-viewer (the artefact is then the one in
+// ?src=). It draws only on an artefact's own page, never inside a frame,
+// and lives in a shadow root so neither side's CSS reaches the other. Hiding it
+// is remembered per artefact in localStorage, and an artefact can leave it out
+// altogether with "hide_library_button": true in its artefact.json. It also
+// gives the page artechive's tab icon when the artefact doesn't set one.
 (() => {
   if (window.__artechiveBar) return;
   window.__artechiveBar = true;
@@ -135,22 +135,25 @@ button.hide{margin-top:12px;font-size:13px;color:#d4b97a;text-decoration:underli
   document.addEventListener('pointerdown', (e) => { if (!e.composedPath().includes(host)) setOpen(false); }, true);
   hide.addEventListener('click', () => { if (!preview) store.hide(); host.remove(); });
 
-  // Only a web address becomes a link: a javascript: one would run on artechive's origin.
-  const webUrl = (v) => {
-    try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; }
-  };
+  const getJson = (url) => fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+  // The artefact's folder in the artefacts repo. A preview isn't in the repo yet.
+  if (slug) {
+    getJson('/status.json').then((s) => {
+      const url = s && s.source_url;
+      // Only a web address: a javascript: link would run on artechive's origin.
+      if (typeof url !== 'string' || !/^https?:\/\//.test(url)) return;
+      back.after(el('a', { class: 'btn', href: `${url}/${slug}`, target: '_blank', rel: 'noopener', title: 'Source code of this artefact' }, 'Source \u2197'));
+    });
+  }
 
   // Wait for artefact.json before drawing, so an artefact that opts out never shows the button.
-  fetch(`${base}artefact.json`, { cache: 'no-cache' })
-    .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null)
+  getJson(`${base}artefact.json`)
     .then((a) => {
       if (a && typeof a === 'object' && a.hide_library_button === true) return;
       document.body.append(host);
       if (a && typeof a === 'object') {
         if (a.title) title.textContent = a.title;
-        const repo = webUrl(a.repo_uri);
-        if (repo) back.after(el('a', { class: 'btn', href: repo, target: '_blank', rel: 'noopener', title: `Source code: ${repo}` }, 'Source \u2197'));
         const added = [fmt(a.created) && `Added ${fmt(a.created)}`, a.submitted_by && `by ${a.submitted_by}`].filter(Boolean).join(' ');
         meta.textContent = [preview ? 'Preview, not published' : '', added].filter(Boolean).join(' \u00b7 ');
         const facts = [];

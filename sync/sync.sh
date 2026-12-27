@@ -11,12 +11,14 @@
 #   releases/<id>/a/<slug>/...   artefacts
 #   releases/<id>/catalog.json   gallery catalog
 #   releases/<id>/retired/<slug> one empty file per retired slug (nginx answers 410)
-#   releases/<id>/status.json    commit, publish time, count
+#   releases/<id>/status.json    commit, publish time, count, and source_url: the
+#                                web page of artefacts/, from repo_uri in the
+#                                repo's artechive.json (null without one)
 #   repo.git                     bare clone (git mode only)
 #
 # Environment:
 #   VOYAGR_REPO     git URL (ssh://...) or a local folder laid out like the repo
-#                   (artefacts/ and optional retired.json), for local runs
+#                   (artefacts/, optional retired.json and artechive.json), for local runs
 #   VOYAGR_BRANCH   branch to publish (default main)
 #   SYNC_INTERVAL   seconds between checks (default 300)
 #   SYNC_ONCE       set to 1 to run one check and exit
@@ -63,6 +65,23 @@ fetch_into() {
     git -C "$repo" archive "refs/heads/$BRANCH" | tar -xf - -C "$out" || return 1
   fi
   echo "$id"
+}
+
+# Prints the web page of the repo's artefacts/ folder, which the library button
+# links to, or nothing. $1 is the repo's artechive.json. It only feeds a link,
+# so a bad one is logged and never holds back a publish.
+source_url() {
+  [ -f "$1" ] || return 0
+  if ! jq -er --arg branch "$BRANCH" '
+      if type != "object" then error("not an object")
+      elif .repo_uri == null then ""
+      elif (.repo_uri | type == "string" and test("\\Ahttps?://[^\\s/?#@]+/[^\\s?#]+\\z")) then
+        (.repo_uri | sub("/+$"; "") | sub("\\.git$"; ""))
+        + (if (.repo_uri | test("\\Ahttps?://(www\\.)?github\\.com/"; "i")) then "/tree/" else "/src/branch/" end)
+        + ($branch | split("/") | map(@uri) | join("/")) + "/artefacts"
+      else error("bad repo_uri") end' "$1" 2>/dev/null; then
+    log "ignoring artechive.json: it must be a JSON object, and repo_uri an http(s) URL of the repo without a username or password" >&2
+  fi
 }
 
 sync_once() {
@@ -114,8 +133,9 @@ sync_once() {
   else
     echo '[]' > "$new/retired.json"
   fi
-  jq -n --arg id "$id" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson count "$(jq length "$new/catalog.json")" \
-    '{id: $id, published_at: $at, artefacts: $count}' > "$new/status.json"
+  source=$(source_url "$src/artechive.json")
+  jq -n --arg id "$id" --arg source "$source" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson count "$(jq length "$new/catalog.json")" \
+    '{id: $id, published_at: $at, artefacts: $count, source_url: (if $source == "" then null else $source end)}' > "$new/status.json"
   chmod -R a+rX "$new"
 
   # Atomic swap: rename a fresh symlink over the old one.

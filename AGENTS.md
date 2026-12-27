@@ -24,7 +24,7 @@ compose.dev.yaml      local preview serving examples/
 examples/             sample artefacts for local runs and CI
 artechive.json        which extensions to install, and where (empty list in git)
 extensions/           built extension folders to install; contents are gitignored
-test/                 installer tests and the hello extension fixture (not in examples/, where every folder is an artefact)
+test/                 installer and sync tests, and the hello extension fixture (not in examples/, where every folder is an artefact)
 docs/                 artefact rules (served to agents), extensions and deployment notes
 ```
 
@@ -59,6 +59,7 @@ Lint is where quality rules go. Each rule has a level in `intake/policy.json`: `
 ```sh
 sh scripts/validate.sh -d examples                 # check the example artefacts
 sh test/install-extensions.test.sh                 # test the extension installer
+sh test/sync-source-url.test.sh                    # test the source link sync publishes
 docker compose -f compose.dev.yaml up --build      # preview on http://127.0.0.1:8080
 cd intake && npm ci && npm test                    # intake tests (need jq; fake Forgejo and model)
 npm run build && npm run smoke                     # check the bundled server

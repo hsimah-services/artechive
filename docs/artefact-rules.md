@@ -30,11 +30,10 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
    | `tags` | no | Array of lowercase kebab-case strings, e.g. `["video", "tool"]` |
    | `made_with` | no | Which agent or model made it, e.g. `"Claude"` |
    | `prompt` | no | The original ask, in a sentence or two, without personal details |
-   | `repo_uri` | no | Where the source code lives, as an `http://` or `https://` URL without a username or password. The library button's menu links to it |
    | `hide_library_button` | no | `true` to leave out the library button (below) on this page. Only for pages that need the whole screen |
    | `submitted_by` | no | Set by the intake service: the Forgejo user who submitted it |
 
-**Keep the top-right corner clear.** Artechive puts a small logo button in the top-right corner of every HTML artefact's page: 42px square, 10px from the top and right edges, fixed while scrolling. Hovering or tapping it opens a menu with a link back to the library, a link to the source code if `repo_uri` is set, and the details from `artefact.json`. Don't put controls or anything people must read in the top-right 60×60px. If a page truly needs the whole screen, set `"hide_library_button": true` in `artefact.json`. The button lives in a shadow root and is added through a `<script>` just after `<head>`, so keep a `<head>` tag and don't rely on being the only script on the page. People can also hide it themselves, one artefact at a time.
+**Keep the top-right corner clear.** Artechive puts a small logo button in the top-right corner of every HTML artefact's page: 42px square, 10px from the top and right edges, fixed while scrolling. Hovering or tapping it opens a menu with a link back to the library, a link to the artefact's source in voyagr, and the details from `artefact.json`. Don't put controls or anything people must read in the top-right 60×60px. If a page truly needs the whole screen, set `"hide_library_button": true` in `artefact.json`. The button lives in a shadow root and is added through a `<script>` just after `<head>`, so keep a `<head>` tag and don't rely on being the only script on the page. People can also hide it themselves, one artefact at a time.
 
 **Tab icon.** A page that doesn't declare `<link rel="icon">` gets artechive's icon. To use your own, keep the file in your folder and link it relatively (`<link rel="icon" href="./icon.svg">`).
 
@@ -47,6 +46,7 @@ A good artefact also works on a phone (around 400px wide), works in both light a
 ```
 artefacts/<slug>/     one folder per artefact
 retired.json          [{slug, deleted: "YYYY-MM-DD", by, reason}] for every deleted slug
+artechive.json        optional settings for the service: {"repo_uri": "https://..."}, this repo's web page
 ```
 
 ## Trying it first

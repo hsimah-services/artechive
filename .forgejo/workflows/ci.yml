@@ -35,6 +35,9 @@ jobs:
       - run: apk add --no-cache -q git jq coreutils
         working-directory: /
       - uses: actions/checkout@v4
+      # Here because sync.sh runs on Alpine's sh, like this image.
+      - name: Test the source link sync publishes
+        run: sh ../test/sync-source-url.test.sh
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test

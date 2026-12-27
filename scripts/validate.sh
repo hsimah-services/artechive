@@ -110,8 +110,7 @@ for slug in $slugs; do
         (if has("prompt") and ((.prompt | str) | not) then "prompt must be a non-empty string" else empty end),
         (if has("submitted_by") and ((.submitted_by | str) | not) then "submitted_by must be a non-empty string" else empty end),
         (if has("hide_library_button") and (.hide_library_button | type) != "boolean" then "hide_library_button must be true or false" else empty end),
-        (if has("repo_uri") and ((.repo_uri | type == "string" and test("\\Ahttps?://[^\\s/?#@]+([/?#]\\S*)?\\z")) | not) then "repo_uri must be an http(s) URL without a username or password" else empty end),
-        (keys - ["title","description","created","tags","made_with","prompt","repo_uri","hide_library_button","submitted_by"] | .[] | "unknown key \"\(.)\" in artefact.json")
+        (keys - ["title","description","created","tags","made_with","prompt","hide_library_button","submitted_by"] | .[] | "unknown key \"\(.)\" in artefact.json")
       ] | .[]' "$meta")
     if [ -n "$problems" ]; then
       printf '%s\n' "$problems" | while IFS= read -r p; do printf 'ERROR  %s: %s\n' "$slug" "$p"; done
