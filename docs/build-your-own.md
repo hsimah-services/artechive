@@ -40,6 +40,7 @@ Ask these in one round, with a suggested default for each. Wait for my answers.
    - **Container user:** uid/gid 1003 in `deploy/*.Dockerfile` and `deploy/compose.yaml`. `deploy/sync.Dockerfile` must keep a passwd entry for the uid, because ssh refuses to run without one.
    - **Network and DNS:** `deploy/compose.yaml` joins my proxy's network and uses one DNS server. Without a proxy, publish a host port bound to the address I choose. If Docker's own DNS is enough, remove the `dns` lines.
    - **CI:** `.forgejo/workflows/ci.yml` assumes a runner without Docker. Adapt it to my CI, or delete it if I have none.
+   - **Colours:** if I want my own, change the values in `site/theme.css` and keep the variable names, because artefacts link to it.
    - **Delete:** `docs/plan/` (upstream's design history) and this file.
    - **Keep:** `LICENSE`. MIT requires its notice. Add my own copyright line if I want.
 
@@ -70,6 +71,7 @@ Ask these in one round, with a suggested default for each. Wait for my answers.
    - Add the MCP server: for Claude Code, `claude mcp add --transport http artechive https://<host>/mcp --header "Authorization: Bearer <token>"`.
    - Install the skill from `.llms/skills/artefact-intake/`.
    - Preview a small test page, submit it, and confirm it appears at `https://<host>/a/<slug>/` within the sync interval.
+   - Offer to submit `examples/fiddle`, which is the template agents use for code snippets.
 
 6. **Wrap up.** Commit to my repo. Tell me what you changed, what you skipped, and what's left for me.
 

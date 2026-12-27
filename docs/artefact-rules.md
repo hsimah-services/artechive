@@ -41,6 +41,8 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
 
 **Theme (optional).** To match the library's look, add `<link rel="stylesheet" href="/theme.css">` to the page, or `@import url(/theme.css);` at the top of a stylesheet, and use its variables: `--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--on-deep`, `--warn`, the palette colours (`--night`, `--forest`, `--moss`, `--fern`, `--leaf`, `--sprout`, `--parch`, `--gold`, `--bark`, `--plum`), `--sans` and `--mono`. It sets colours and font stacks only, and follows light and dark mode. Its variables are never renamed or removed, but the colours can change, and your page changes with them. If it must keep today's colours, or work away from artechive, copy `https://artefacts.example.com/theme.css` into your folder and link that relatively instead.
 
+Linking the theme also turns on dark mode for the page: a viewer who prefers dark gets a dark background and light text by default. So take both from the theme (`body{background:var(--bg);color:var(--ink)}`) rather than fixing one of them.
+
 A good artefact also works on a phone (around 400px wide), works in both light and dark mode, and starts with useful sample content rather than a blank screen.
 
 ## Templates
@@ -58,6 +60,8 @@ A template is an artefact that others are made from, so that things of one kind,
 ```
 
 **Using one.** Call `list_templates` before building something new. If one fits, write only the files it lists, and submit them with its `kind` and with `from_template` set to its slug in `meta`. The service copies every other file from the template, unchanged, and refuses your own version of one. You can add files that your part uses, such as an image or a library in `vendor/`. A listed file you don't send is left out, not filled with the template's sample. If the layout doesn't suit, leave out `from_template` and send a whole page.
+
+**Theme colours in a snippet.** The page of the code snippet template (the fiddle) gives its preview the theme's variables, so `var(--acc)` works there without an import. Still put `@import url(/theme.css);` at the top of `snippet.css` when a snippet uses them, so that someone who copies the code can see what it needs. The import also makes the preview follow the viewer's dark mode. Without it the preview stays light.
 
 **Changing one made from a template.** `get_artefact` leaves out the content of the files that came from the template. Edit the others and resubmit them with the same `from_template`. This also picks up the template's current version. Changing a template doesn't change the artefacts already made from it: each has its own copy, so it keeps working whatever happens to the template.
 

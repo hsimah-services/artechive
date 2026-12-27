@@ -104,7 +104,7 @@ chmod +x ~/.local/bin/artechive</code></pre>
 
   <h2>4. Building a page</h2>
   <p>Look for a template first, with <code>list_templates</code>. When one fits, an agent sends only the files that template lists, with <code>from_template</code> set to its slug, and the service adds the rest of the page. That keeps similar artefacts, such as code snippets, in one layout.</p>
-  <p>Artechive puts its logo button in the top-right corner of every HTML artefact (42px square, 10px in from the edges), so keep that corner clear. A page that needs the whole screen can set <code>"hide_library_button": true</code> in its meta. To match the library's colours, link <a href="/theme.css"><code>/theme.css</code></a> and use its variables.</p>
+  <p>Artechive puts its logo button in the top-right corner of every HTML artefact (42px square, 10px in from the edges), so keep that corner clear. A page that needs the whole screen can set <code>"hide_library_button": true</code> in its meta. To match the library's colours, link <a href="/theme.css"><code>/theme.css</code></a>, or start a stylesheet with <code>@import url(/theme.css);</code>, and use its variables. If the library's colours change, the page changes with them; copy the file into the artefact's folder to avoid that.</p>
 </main>
 <script>
 {

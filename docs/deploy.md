@@ -97,7 +97,7 @@ mkdir -p ~/.claude/skills/artefact-intake
 curl -fsSL https://artefacts.example.com/skills/artefact-intake/SKILL.md -o ~/.claude/skills/artefact-intake/SKILL.md
 ```
 
-Agents without MCP, such as pi, and people can use the CLI (curl and jq), with `ARTECHIVE_TOKEN` set to the same token: `artechive preview DIR`, `submit DIR`, `status ID`, `list`, `get SLUG [DIR]`, `delete SLUG REASON`, `rules`. It wraps the REST mirror. `GET /api/rules` is public: it needs no token, so an agent can read the rules before anyone has set one up, and it serves the same text as `docs/artefact-rules.md`. Every other route takes the same `Authorization: Bearer` header as MCP and answers 401 without it: `POST /api/previews`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`.
+Agents without MCP, such as pi, and people can use the CLI (curl and jq), with `ARTECHIVE_TOKEN` set to the same token: `artechive preview DIR`, `submit DIR`, `status ID`, `list`, `templates`, `get SLUG [DIR]`, `delete SLUG REASON`, `rules`. It wraps the REST mirror. `GET /api/rules` is public: it needs no token, so an agent can read the rules before anyone has set one up, and it serves the same text as `docs/artefact-rules.md`. Every other route takes the same `Authorization: Bearer` header as MCP and answers 401 without it: `GET /api/templates`, `POST /api/previews`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`.
 
 ## Updating the service
 
@@ -109,7 +109,11 @@ sudo docker compose -f deploy/compose.yaml up -d --build
 
 Roll back by checking out the previous tag and running the last command.
 
-**Coming from v0.2.1 or earlier:** the instance's addresses used to be defaults in the compose file and now have to be in `deploy/.env`. Add `PUBLIC_URL`, `FORGEJO_URL`, `VOYAGR_REPO_NAME`, `PROXY_NETWORK` and `DNS_SERVER`, and check that `REVIEW_BASE_URL` and `TZ` are there. Compose stops before changing anything if one is missing.
+**Coming from v0.2.1 or earlier:** the instance's addresses used to be defaults in the compose file and now have to be in `deploy/.env`. Add `PUBLIC_URL`, `FORGEJO_URL`, `VOYAGR_REPO_NAME`, `PROXY_NETWORK` and `DNS_SERVER`, and check that `REVIEW_BASE_URL` and `TZ` are there. Compose stops before changing anything if one is missing. `repo_uri` is also no longer allowed in `artefact.json`: set it once for all artefacts (see [Source links](#source-links)).
+
+**Coming from v0.3.0 or earlier:** there are no new settings. Artefacts can now use templates and link to `/theme.css`, which older releases refuse.
+
+When a release changes what artefacts may contain, deploy it first and change voyagr straight after. The other way round, the old release holds back every publish until it is upgraded. After deploying, changes to voyagr that the new rules need go in one commit, because one failing artefact holds back the rest.
 
 ## Source links
 
@@ -120,6 +124,18 @@ To give every artefact's library button menu a **Source** link, add an `artechiv
 ```
 
 `repo_uri` is the repo's web page, without a branch or a username. artechive-sync adds the branch it publishes and `artefacts/`, in GitHub's URL style for github.com and Forgejo's for any other host, and puts the result in `status.json` as `source_url`. A bad value is logged and leaves the link out; it never holds back a publish. The file is read when sync publishes a new commit. It has nothing to do with this repo's own `artechive.json`, which lists extensions.
+
+## Templates and the theme
+
+A new voyagr has no templates. To give agents the one for code snippets, submit `examples/fiddle` from this repo, with its template notes:
+
+```bash
+artechive submit examples/fiddle
+```
+
+To change a template, resubmit it. Artefacts already made from it keep their copy of its page until they are resubmitted.
+
+To use your own colours, edit the values in `site/theme.css` and redeploy. The gallery and every artefact that links to `/theme.css` change together. Keep the variable names, because published artefacts depend on them.
 
 ## Previews
 
