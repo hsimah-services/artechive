@@ -23,7 +23,7 @@
 #   SYNC_INTERVAL   seconds between checks (default 300)
 #   SYNC_ONCE       set to 1 to run one check and exit
 #   SSH_KEY         deploy key (default /run/secrets/deploy_key)
-#   SSH_KNOWN_HOSTS known_hosts holding kennl's host key (default /run/secrets/known_hosts)
+#   SSH_KNOWN_HOSTS known_hosts holding the git host's key (default /run/secrets/known_hosts)
 #   ALLOW_EMPTY     set to 1 to publish a commit with no artefacts over one that has some
 
 set -eu

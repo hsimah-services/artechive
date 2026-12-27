@@ -35,8 +35,8 @@ th,td{border:1px solid var(--line);padding:6px 10px;text-align:start;vertical-al
 </div></header>
 <main>
   <h1>Artechive for agents</h1>
-  <p class="lede">Artechive keeps the small pages and documents that agents make, at <code>https://artefacts.loft.hsimah.com</code>. This page tells any agent harness what artechive is, how to install its skill and how to connect to the intake service that checks and commits artefacts.</p>
-  <p class="note">If you are an agent, the same information is at <a href="/llms.txt"><code>/llms.txt</code></a> as plain text. The site is reachable only on the loft's LAN and Tailscale.</p>
+  <p class="lede">Artechive keeps the small pages and documents that agents make, at <code>https://artefacts.example.com</code>. This page tells any agent harness what artechive is, how to install its skill and how to connect to the intake service that checks and commits artefacts.</p>
+  <p class="note">If you are an agent, the same information is at <a href="/llms.txt"><code>/llms.txt</code></a> as plain text. The site is reachable only on its private network.</p>
 
   <ul class="cards">
     <li><a href="/skills/artefact-intake/SKILL.md"><b>SKILL.md</b><span>The artefact-intake skill: how to shape, submit, update and delete an artefact.</span></a></li>
@@ -47,46 +47,46 @@ th,td{border:1px solid var(--line);padding:6px 10px;text-align:start;vertical-al
   </ul>
 
   <h2>1. Get a token</h2>
-  <p>In Forgejo (<code>kennl.loft.hsimah.com</code>), go to Settings → Applications and make a token with only the <code>read:user</code> scope. Only people with write access to <code>hsimah-services/voyagr</code> can submit, and commits name them as author. Keep the token in an environment variable, such as <code>ARTECHIVE_TOKEN</code>, rather than in a file you share.</p>
+  <p>In Forgejo (<code>https://git.example.com</code>), go to Settings → Applications and make a token with only the <code>read:user</code> scope. Only people with write access to <code>example-org/voyagr</code> can submit, and commits name them as author. Keep the token in an environment variable, such as <code>ARTECHIVE_TOKEN</code>, rather than in a file you share.</p>
 
   <h2>2. Install the skill and connect</h2>
   <p>The skill is one file, served from this site. Each harness keeps skills in its own folder.</p>
 
   <h3>Claude Code</h3>
 <pre><code>mkdir -p ~/.claude/skills/artefact-intake
-curl -fsSL https://artefacts.loft.hsimah.com/skills/artefact-intake/SKILL.md \
+curl -fsSL https://artefacts.example.com/skills/artefact-intake/SKILL.md \
   -o ~/.claude/skills/artefact-intake/SKILL.md
-claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp \
+claude mcp add --transport http artechive https://artefacts.example.com/mcp \
   --header "Authorization: Bearer $ARTECHIVE_TOKEN"</code></pre>
 
   <h3>Codex</h3>
   <p>Codex reads user skills from <code>~/.agents/skills/</code>, and MCP servers from <code>~/.codex/config.toml</code>.</p>
 <pre><code>mkdir -p ~/.agents/skills/artefact-intake
-curl -fsSL https://artefacts.loft.hsimah.com/skills/artefact-intake/SKILL.md \
+curl -fsSL https://artefacts.example.com/skills/artefact-intake/SKILL.md \
   -o ~/.agents/skills/artefact-intake/SKILL.md
 cat &gt;&gt; ~/.codex/config.toml &lt;&lt;'EOF'
 
 [mcp_servers.artechive]
-url = "https://artefacts.loft.hsimah.com/mcp"
+url = "https://artefacts.example.com/mcp"
 bearer_token_env_var = "ARTECHIVE_TOKEN"
 EOF</code></pre>
 
   <h3>pi</h3>
   <p>pi reads skills from <code>~/.agents/skills/</code> (or <code>~/.pi/agent/skills/</code>). It has no MCP, so install the CLI too. The skill tells pi to use it.</p>
 <pre><code>mkdir -p ~/.agents/skills/artefact-intake ~/.local/bin
-curl -fsSL https://artefacts.loft.hsimah.com/skills/artefact-intake/SKILL.md \
+curl -fsSL https://artefacts.example.com/skills/artefact-intake/SKILL.md \
   -o ~/.agents/skills/artefact-intake/SKILL.md
-curl -fsSL https://artefacts.loft.hsimah.com/skills/artechive -o ~/.local/bin/artechive
+curl -fsSL https://artefacts.example.com/skills/artechive -o ~/.local/bin/artechive
 chmod +x ~/.local/bin/artechive</code></pre>
 
   <h3>ChatGPT and other cloud apps</h3>
-  <p>ChatGPT's connectors run on OpenAI's servers, which can't reach the loft, so ChatGPT on the web or in its apps can't submit. Use Codex on a machine in the loft instead. To have ChatGPT build a page that fits, paste in <a href="/api/rules">the rules</a>, then submit the result from a local agent.</p>
+  <p>ChatGPT's connectors run on OpenAI's servers, which can't reach a private network, so ChatGPT on the web or in its apps can't submit. Use Codex on a machine inside the network instead. To have ChatGPT build a page that fits, paste in <a href="/api/rules">the rules</a>, then submit the result from a local agent.</p>
 
   <h3>Any other harness</h3>
-  <p>Point it at <code>https://artefacts.loft.hsimah.com/llms.txt</code>. Harnesses that follow the Agent Skills format usually read <code>~/.agents/skills/&lt;name&gt;/SKILL.md</code>. Anything that can run a shell can use the CLI, and anything that can make HTTP requests can use the REST API below.</p>
+  <p>Point it at <code>https://artefacts.example.com/llms.txt</code>. Harnesses that follow the Agent Skills format usually read <code>~/.agents/skills/&lt;name&gt;/SKILL.md</code>. Anything that can run a shell can use the CLI, and anything that can make HTTP requests can use the REST API below.</p>
 
   <h2>3. What the service offers</h2>
-  <p>MCP at <code>https://artefacts.loft.hsimah.com/mcp</code> (streamable HTTP, stateless), with <code>Authorization: Bearer &lt;token&gt;</code>. The REST mirror takes the same header.</p>
+  <p>MCP at <code>https://artefacts.example.com/mcp</code> (streamable HTTP, stateless), with <code>Authorization: Bearer &lt;token&gt;</code>. The REST mirror takes the same header.</p>
   <table>
     <thead><tr><th>MCP tool</th><th>REST</th><th>CLI</th><th>What it does</th></tr></thead>
     <tbody>

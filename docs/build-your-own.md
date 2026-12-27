@@ -4,7 +4,7 @@ Artechive is shared as is. It runs one person's home lab and nobody supports oth
 
 ---
 
-Help me set up my own copy of **artechive**, a self-hosted archive for the small web pages and Markdown documents that AI agents make. The source is https://github.com/hsimah-services/artechive (MIT licence). It was built for one person's home lab, called "the loft", and it is unsupported: don't open issues or pull requests upstream, and don't contact the author. Everything you need is in the repo. Where this prompt and the code disagree, trust the code.
+Help me set up my own copy of **artechive**, a self-hosted archive for the small web pages and Markdown documents that AI agents make. The source is https://github.com/hsimah-services/artechive (MIT licence). It was built for one person's home lab, and it is unsupported: don't open issues or pull requests upstream, and don't contact the author. Everything you need is in the repo. Where this prompt and the code disagree, trust the code.
 
 ## Learn it first
 
@@ -35,27 +35,21 @@ Ask these in one round, with a suggested default for each. Wait for my answers.
 
 1. **Make it mine.** Put the code in a new repo on my git host as my own project, not a fork that tracks upstream. Create the artefacts repo with an empty `artefacts/` (holding a `.gitkeep`) and `retired.json` containing `[]`.
 
-2. **Replace the loft specifics.** Find them with:
+2. **Configure it, then adapt what isn't configuration.** Addresses, names and paths come from `deploy/.env`: fill it in from `deploy/.env.example`. The pages, skill, CLI and rules in the repo name an example instance (`artefacts.example.com`, `git.example.com`, `example-org/voyagr`), and the image build and intake put mine in. Leave those examples as they are, or `scripts/fill-instance.sh` has nothing to replace. What may need editing:
 
-   ```sh
-   grep -rIn 'loft\.hsimah\|hsimah\|helarctos\|space-needle\|kennl\|diggr\|littledog\|pack-member\|loft-proxy\|1003' \
-     --exclude-dir=node_modules --exclude-dir=.git .
-   ```
-
-   - **Defaults:** `intake/src/config.ts`, `deploy/compose.yaml`, `deploy/.env.example`, the `ARTECHIVE_URL` default in `scripts/artechive`, and the server instructions in `intake/src/mcp.ts`.
-   - **Container user:** uid/gid 1003 and the names `littledog`/`pack-member` in `deploy/*.Dockerfile` and `deploy/compose.yaml`. `deploy/sync.Dockerfile` must keep a passwd entry for the uid, because ssh refuses to run without one.
-   - **Network:** the external `loft-proxy` network in `deploy/compose.yaml`. Use my proxy's network, or a host port bound to the address I choose.
-   - **Text for people and agents:** `README.md`, `AGENTS.md`, `docs/deploy.md`, `docs/artefact-rules.md` (served to agents at `/api/rules`), `.llms/skills/artefact-intake/SKILL.md`, `site/llms.txt`, `site/agents/index.html`, and the comment in `site/theme.css`.
-   - **CI:** `.forgejo/workflows/ci.yml` assumes upstream's runner. Adapt it to my CI, or delete it if I have none.
+   - **Container user:** uid/gid 1003 in `deploy/*.Dockerfile` and `deploy/compose.yaml`. `deploy/sync.Dockerfile` must keep a passwd entry for the uid, because ssh refuses to run without one.
+   - **Network and DNS:** `deploy/compose.yaml` joins my proxy's network and uses one DNS server. Without a proxy, publish a host port bound to the address I choose. If Docker's own DNS is enough, remove the `dns` lines.
+   - **CI:** `.forgejo/workflows/ci.yml` assumes a runner without Docker. Adapt it to my CI, or delete it if I have none.
    - **Delete:** `docs/plan/` (upstream's design history) and this file.
    - **Keep:** `LICENSE`. MIT requires its notice. Add my own copyright line if I want.
 
-   Change values and prose, not identifiers. Environment variables such as `VOYAGR_REPO` keep their names unless I ask for a full rename.
+   Environment variables such as `VOYAGR_REPO` keep their names unless I ask for a full rename.
 
 3. **Prove it locally** before deploying:
 
    ```sh
    sh scripts/validate.sh -d examples
+   sh test/fill-instance.test.sh
    cd intake && npm ci && npm test && npm run build && npm run smoke && cd ..
    docker compose -f compose.dev.yaml up --build      # or: podman compose ...
    ```

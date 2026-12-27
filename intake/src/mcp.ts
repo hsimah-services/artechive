@@ -63,7 +63,7 @@ export function buildMcpServer(service: IntakeService, caller: Caller): McpServe
     { name: 'artechive', version: '0.1.0' },
     {
       instructions:
-        'Artechive keeps small self-contained web pages (HTML/CSS/JS) and Markdown documents that agents make, at https://artefacts.loft.hsimah.com. ' +
+        `Artechive keeps small self-contained web pages (HTML/CSS/JS) and Markdown documents that agents make, at ${service.publicUrl}. ` +
         'Read get_rules before making or submitting an artefact. preview_artefact serves a draft at a private, temporary URL without committing it. submit_artefact is asynchronous: poll get_submission every 15-30 seconds until the status is committed, unchanged, blocked, rejected or error. ' +
         'Only pass force when the user, having seen the warnings, insists; never force on your own judgement.',
     },

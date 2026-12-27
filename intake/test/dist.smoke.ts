@@ -18,7 +18,7 @@ fj.put('retired.json', '[]\n');
 const port = 3000 + Math.floor(Math.random() * 1000);
 const child = spawn(process.execPath, [join(root, 'intake/dist/server.mjs')], {
   env: {
-    ...process.env, PORT: String(port), FORGEJO_URL: fj.url, FORGEJO_BOT_TOKEN: 'bot-token', DB_PATH: join(mkdtempSync(join(tmpdir(), 'smoke-')), 'db.sqlite'),
+    ...process.env, PORT: String(port), PUBLIC_URL: 'https://artefacts.test', FORGEJO_URL: fj.url, VOYAGR_REPO_NAME: 'svc/voyagr', FORGEJO_BOT_TOKEN: 'bot-token', BOT_EMAIL: 'bot@test', DB_PATH: join(mkdtempSync(join(tmpdir(), 'smoke-')), 'db.sqlite'),
     SCRIPTS_DIR: join(root, 'scripts'), RULES_PATH: join(root, 'docs/artefact-rules.md'), POLICY_PATH: join(root, 'intake/policy.json'), REVIEW_PROVIDER: 'none',
   },
   stdio: ['ignore', 'inherit', 'inherit'],

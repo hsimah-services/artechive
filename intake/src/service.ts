@@ -108,8 +108,16 @@ export class IntakeService {
     return p;
   }
 
+  get publicUrl(): string {
+    return this.cfg.publicUrl;
+  }
+
+  /** The rules, naming this instance instead of the example one the file has in git. */
   async rules(): Promise<string> {
-    return readFile(this.cfg.rulesPath, 'utf8');
+    const text = await readFile(this.cfg.rulesPath, 'utf8');
+    return text
+      .replaceAll('https://artefacts.example.com', () => this.cfg.publicUrl)
+      .replaceAll('example-org/voyagr', () => this.cfg.voyagrRepo);
   }
 
   // ---- submit -------------------------------------------------------------

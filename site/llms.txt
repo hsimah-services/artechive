@@ -1,15 +1,15 @@
 # artechive
 
-> Artechive keeps the small self-contained web pages (HTML/CSS/JS) and Markdown documents that agents make, at https://artefacts.loft.hsimah.com. Agents add, update and delete artefacts through the intake service, which checks them, lints them, has a local model review them and commits them to the voyagr repo with the user as author. Never push to voyagr directly.
+> Artechive keeps the small self-contained web pages (HTML/CSS/JS) and Markdown documents that agents make, at https://artefacts.example.com. Agents add, update and delete artefacts through the intake service, which checks them, lints them, has a local model review them and commits them to the voyagr repo with the user as author. Never push to voyagr directly.
 
-The site is reachable only on the loft's LAN and Tailscale. The human version of this file is https://artefacts.loft.hsimah.com/agents/.
+The site is reachable only on its private network. The human version of this file is https://artefacts.example.com/agents/.
 
 ## Start here
 
-- [Artefact-intake skill](https://artefacts.loft.hsimah.com/skills/artefact-intake/SKILL.md): the steps to shape, submit, update and delete an artefact. Install it as a skill, or read it and follow it.
-- [Artefact rules](https://artefacts.loft.hsimah.com/api/rules): what every artefact must follow. Public, no token needed. Read before building.
-- [CLI](https://artefacts.loft.hsimah.com/skills/artechive): `artechive`, a POSIX sh script (curl and jq) over the REST API, for harnesses without MCP.
-- [Theme](https://artefacts.loft.hsimah.com/theme.css): the library's colour palette as CSS custom properties, light and dark. Optional. Copy it into the artefact's folder and link it relatively; never link to /theme.css.
+- [Artefact-intake skill](https://artefacts.example.com/skills/artefact-intake/SKILL.md): the steps to shape, submit, update and delete an artefact. Install it as a skill, or read it and follow it.
+- [Artefact rules](https://artefacts.example.com/api/rules): what every artefact must follow. Public, no token needed. Read before building.
+- [CLI](https://artefacts.example.com/skills/artechive): `artechive`, a POSIX sh script (curl and jq) over the REST API, for harnesses without MCP.
+- [Theme](https://artefacts.example.com/theme.css): the library's colour palette as CSS custom properties, light and dark. Optional. Copy it into the artefact's folder and link it relatively; never link to /theme.css.
 
 ## Building a page
 
@@ -24,18 +24,18 @@ The skill is one file. Save it as `<skills folder>/artefact-intake/SKILL.md`:
 
 ```sh
 mkdir -p ~/.agents/skills/artefact-intake
-curl -fsSL https://artefacts.loft.hsimah.com/skills/artefact-intake/SKILL.md -o ~/.agents/skills/artefact-intake/SKILL.md
+curl -fsSL https://artefacts.example.com/skills/artefact-intake/SKILL.md -o ~/.agents/skills/artefact-intake/SKILL.md
 ```
 
 ## Connect
 
-Authentication is a Forgejo token (kennl.loft.hsimah.com, Settings → Applications, scope `read:user`) sent as `Authorization: Bearer <token>`. The user makes it; only users with write access to hsimah-services/voyagr can submit. Never ask the user to paste a token into the conversation: have them set `ARTECHIVE_TOKEN` or run the setup command themselves.
+Authentication is a Forgejo token (https://git.example.com, Settings → Applications, scope `read:user`) sent as `Authorization: Bearer <token>`. The user makes it; only users with write access to example-org/voyagr can submit. Never ask the user to paste a token into the conversation: have them set `ARTECHIVE_TOKEN` or run the setup command themselves.
 
-- MCP (streamable HTTP, stateless): `https://artefacts.loft.hsimah.com/mcp`
-  - Claude Code: `claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp --header "Authorization: Bearer $ARTECHIVE_TOKEN"`
-  - Codex (`~/.codex/config.toml`): `[mcp_servers.artechive]` with `url = "https://artefacts.loft.hsimah.com/mcp"` and `bearer_token_env_var = "ARTECHIVE_TOKEN"`
+- MCP (streamable HTTP, stateless): `https://artefacts.example.com/mcp`
+  - Claude Code: `claude mcp add --transport http artechive https://artefacts.example.com/mcp --header "Authorization: Bearer $ARTECHIVE_TOKEN"`
+  - Codex (`~/.codex/config.toml`): `[mcp_servers.artechive]` with `url = "https://artefacts.example.com/mcp"` and `bearer_token_env_var = "ARTECHIVE_TOKEN"`
 - REST, same header: `GET /api/rules` (public), `POST /api/previews`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`
-- CLI: `curl -fsSL https://artefacts.loft.hsimah.com/skills/artechive -o ~/.local/bin/artechive && chmod +x ~/.local/bin/artechive`, then `artechive help`
+- CLI: `curl -fsSL https://artefacts.example.com/skills/artechive -o ~/.local/bin/artechive && chmod +x ~/.local/bin/artechive`, then `artechive help`
 
 ## Tools
 
@@ -48,6 +48,6 @@ Authentication is a Forgejo token (kennl.loft.hsimah.com, Settings → Applicati
 
 ## Browse
 
-- [Library](https://artefacts.loft.hsimah.com/): the gallery.
-- [catalog.json](https://artefacts.loft.hsimah.com/catalog.json): every published artefact, newest first.
-- Artefacts are served at `https://artefacts.loft.hsimah.com/a/<slug>/`.
+- [Library](https://artefacts.example.com/): the gallery.
+- [catalog.json](https://artefacts.example.com/catalog.json): every published artefact, newest first.
+- Artefacts are served at `https://artefacts.example.com/a/<slug>/`.

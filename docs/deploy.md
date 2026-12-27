@@ -1,35 +1,36 @@
-# Deploying artechive on space-needle
+# Deploying artechive
 
-Everything Docker lives in this repo. The-loft owns the Caddy route. Until `loft-ctl` can run services defined in other repos, deploy by hand.
+Everything Docker lives in this repo, and everything specific to one instance lives in `deploy/.env`, which git ignores. Deploy by hand. The addresses below belong to an example instance: use your own.
 
-On space-needle:
+On the server:
 
 ```
 /srv/artechive/          this repo at a release tag, owned by your admin account
   deploy/.env            secrets and settings, mode 600, read by compose
-/opt/artechive/          what the service writes and reads, owned by littledog:pack-member (1003:1003)
+/opt/artechive/          what the service writes and reads, owned by 1003:1003
   db/                    submission history (SQLite)
   ssh/voyagr_deploy      read-only deploy key for voyagr
-  ssh/known_hosts        kennl's host key
+  ssh/known_hosts        the git host's SSH host key
 ```
 
-The checkout is only read when compose builds the images. The containers run as 1003:1003 (littledog:pack-member) and mount only the volume and the paths under `/opt/artechive`. voyagr isn't checked out on the host: artechive-sync clones it into its own volume.
+The checkout is only read when compose builds the images. The containers run as 1003:1003 and mount only the volume and the paths under `/opt/artechive`. voyagr isn't checked out on the host: artechive-sync clones it into its own volume.
 
 ## First time
 
 1. Check out a release tag:
 
    ```bash
-   git clone --branch v0.1.2 ssh://git@kennl.loft.hsimah.com:2222/hsimah-services/artechive.git /srv/artechive
+   git clone --branch vX.Y.Z https://github.com/hsimah-services/artechive.git /srv/artechive   # the newest tag
    ```
 
-2. Create a deploy key so artechive-sync can read voyagr, and record kennl's host key:
+2. Create a deploy key so artechive-sync can read voyagr, and record the git host's SSH host key. Your admin account makes the files, then hands them to 1003:
 
    ```bash
-   sudo install -d -m 755 -o littledog -g pack-member /opt/artechive
-   sudo install -d -m 700 -o littledog -g pack-member /opt/artechive/ssh
-   sudo -u littledog ssh-keygen -t ed25519 -N '' -C artechive-sync -f /opt/artechive/ssh/voyagr_deploy
-   ssh-keyscan -p 2222 kennl.loft.hsimah.com | sudo -u littledog tee /opt/artechive/ssh/known_hosts
+   sudo install -d -m 755 -o 1003 -g 1003 /opt/artechive
+   sudo install -d -m 700 -o 1003 -g 1003 /opt/artechive/ssh
+   sudo ssh-keygen -t ed25519 -N '' -C artechive-sync -f /opt/artechive/ssh/voyagr_deploy
+   ssh-keyscan -p 2222 git.example.com | sudo tee /opt/artechive/ssh/known_hosts
+   sudo chown -R 1003:1003 /opt/artechive/ssh
    sudo cat /opt/artechive/ssh/voyagr_deploy.pub
    ```
 
@@ -37,11 +38,19 @@ The checkout is only read when compose builds the images. The containers run as 
 
 3. Create the intake bot and its database folder:
 
-   - In Forgejo, create a bot user. On the loft it's called `diggr`, and any name works. Add it to voyagr as a collaborator with **Administrator** access, because it has to read other users' permissions.
+   - In Forgejo, create a bot user. Any name works. Add it to voyagr as a collaborator with **Administrator** access, because it has to read other users' permissions.
    - Log in as the bot and create a token under Settings → Applications. Leave repository access at **All**, set `repository` to **Read and write**, and leave everything else at No access. Don't choose **Specific repositories**: a token limited that way doesn't carry the bot's admin access, and Forgejo then refuses to tell intake what permission a submitter has ("Only admins can query all permissions…"). Every submission fails with that. The bot is a collaborator only on voyagr, so it can't reach other repos anyway.
-   - `sudo install -d -m 700 -o littledog -g pack-member /opt/artechive/db`
+   - `sudo install -d -m 700 -o 1003 -g 1003 /opt/artechive/db`
 
-4. `.env`: `install -m 600 /srv/artechive/deploy/.env.example /srv/artechive/deploy/.env`, then fill in `FORGEJO_BOT_TOKEN`, `BOT_NAME` and `BOT_EMAIL` (the bot's Forgejo login and email, so its commits link to it) and `REVIEW_API_KEY` (helarctos's `LLAMA_SWAP_API_KEY`). The other defaults match the paths above. `VOYAGR_REPO` must stay a full `ssh://` URL, because the sync container doesn't have your `~/.ssh/config`.
+4. `.env`: `install -m 600 /srv/artechive/deploy/.env.example /srv/artechive/deploy/.env`, then set:
+
+   - `PUBLIC_URL`, `FORGEJO_URL`, `VOYAGR_REPO_NAME` and `VOYAGR_REPO`: where artechive, the git host and the artefacts repo are.
+   - `PROXY_NETWORK`: the Docker network your reverse proxy is on. `DNS_SERVER`: a resolver that knows the names above.
+   - `FORGEJO_BOT_TOKEN`, `BOT_NAME` and `BOT_EMAIL`: the bot's token, Forgejo login and email, so its commits link to it.
+   - `REVIEW_BASE_URL` and `REVIEW_API_KEY`: the model server, or `REVIEW_PROVIDER=none`.
+   - `TZ`: the zone for dates.
+
+   The paths match the ones above. `VOYAGR_REPO` must stay a full `ssh://` URL, because the sync container doesn't have your `~/.ssh/config`.
 
 5. Start it:
 
@@ -51,11 +60,10 @@ The checkout is only read when compose builds the images. The containers run as 
    sudo docker logs artechive-intake  # expect "listening on :3000"
    ```
 
-6. In the-loft, add the route to `services/mushr/Caddyfile` (LAN and Tailscale only, never the tunnel), then reload Mushr:
+6. Add a route to your reverse proxy and reload it. Keep it on your private network: anyone who can submit can publish JavaScript that runs on this origin. With Caddy:
 
    ```caddyfile
-   artefacts.{$LOFT_DOMAIN} {
-   	import cloudflare_tls
+   artefacts.example.com {
    	handle /mcp {
    		reverse_proxy artechive-intake:3000
    	}
@@ -71,40 +79,44 @@ The checkout is only read when compose builds the images. The containers run as 
    }
    ```
 
-   Health URLs: `https://artefacts.loft.hsimah.com/healthz` (site) and `artechive-intake:3000/healthz` (intake, inside the network).
+   Health URLs: `https://artefacts.example.com/healthz` (site) and `artechive-intake:3000/healthz` (intake, inside the network).
 
 ## Connecting an agent
 
 Each person makes their own Forgejo token with only the `read:user` scope (Settings → Applications). Only users with write access to voyagr can submit, and commits name them as author.
 
 ```bash
-claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp \
+claude mcp add --transport http artechive https://artefacts.example.com/mcp \
   --header "Authorization: Bearer <forgejo token>"
 ```
 
-`https://artefacts.loft.hsimah.com/agents/` (and `/llms.txt`) has the setup for every harness, and serves the skill at `/skills/artefact-intake/SKILL.md` and the CLI at `/skills/artechive`, both baked into the image from this repo. The skill that tells agents how to use it is in this repo at `.llms/skills/artefact-intake/`. Claude Code finds it inside this repo through a pointer in `.claude/skills/`. To use it from any repo, link it into your own skills:
+`https://artefacts.example.com/agents/` (and `/llms.txt`) has the setup for every harness, and serves the skill at `/skills/artefact-intake/SKILL.md` and the CLI at `/skills/artechive`. Both are baked into the image from this repo, with your addresses filled in from `deploy/.env`. Install them from there. The copies in the repo (`.llms/skills/artefact-intake/` and `scripts/artechive`) name the example instance, so don't link to those from your own skills folder. To use the skill from any repo:
 
 ```bash
-ln -s ~/Projects/artechive/.llms/skills/artefact-intake ~/.claude/skills/artefact-intake
+mkdir -p ~/.claude/skills/artefact-intake
+curl -fsSL https://artefacts.example.com/skills/artefact-intake/SKILL.md -o ~/.claude/skills/artefact-intake/SKILL.md
 ```
 
-Agents without MCP, such as pi, and people can use `scripts/artechive` (curl and jq), with `ARTECHIVE_TOKEN` set to the same token: `artechive preview DIR`, `submit DIR`, `status ID`, `list`, `get SLUG [DIR]`, `delete SLUG REASON`, `rules`. It wraps the REST mirror. `GET /api/rules` is public: it needs no token, so an agent can read the rules before anyone has set one up, and it serves the same text as `docs/artefact-rules.md`. Every other route takes the same `Authorization: Bearer` header as MCP and answers 401 without it: `POST /api/previews`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`.
+Agents without MCP, such as pi, and people can use the CLI (curl and jq), with `ARTECHIVE_TOKEN` set to the same token: `artechive preview DIR`, `submit DIR`, `status ID`, `list`, `get SLUG [DIR]`, `delete SLUG REASON`, `rules`. It wraps the REST mirror. `GET /api/rules` is public: it needs no token, so an agent can read the rules before anyone has set one up, and it serves the same text as `docs/artefact-rules.md`. Every other route takes the same `Authorization: Bearer` header as MCP and answers 401 without it: `POST /api/previews`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`.
 
 ## Updating the service
 
 ```bash
-cd /srv/artechive && git fetch --tags && git checkout v0.2.1
+cd /srv/artechive && git fetch --tags && git checkout vX.Y.Z
+sudo docker compose -f deploy/compose.yaml config -q   # says which settings are missing, if any
 sudo docker compose -f deploy/compose.yaml up -d --build
 ```
 
-Roll back by checking out the previous tag and running the same command.
+Roll back by checking out the previous tag and running the last command.
+
+**Coming from v0.2.1 or earlier:** the instance's addresses used to be defaults in the compose file and now have to be in `deploy/.env`. Add `PUBLIC_URL`, `FORGEJO_URL`, `VOYAGR_REPO_NAME`, `PROXY_NETWORK` and `DNS_SERVER`, and check that `REVIEW_BASE_URL` and `TZ` are there. Compose stops before changing anything if one is missing.
 
 ## Source links
 
 To give every artefact's library button menu a **Source** link, add an `artechive.json` at the root of voyagr, next to `retired.json`:
 
 ```json
-{ "repo_uri": "https://kennl.loft.hsimah.com/hsimah-services/voyagr" }
+{ "repo_uri": "https://git.example.com/example-org/voyagr" }
 ```
 
 `repo_uri` is the repo's web page, without a branch or a username. artechive-sync adds the branch it publishes and `artefacts/`, in GitHub's URL style for github.com and Forgejo's for any other host, and puts the result in `status.json` as `source_url`. A bad value is logged and leaves the link out; it never holds back a publish. The file is read when sync publishes a new commit. It has nothing to do with this repo's own `artechive.json`, which lists extensions.
@@ -115,4 +127,4 @@ To give every artefact's library button menu a **Source** link, add an `artechiv
 
 ## Artefacts
 
-No action is needed: artechive-sync publishes voyagr's `main` within `SYNC_INTERVAL` seconds (default 300). `https://artefacts.loft.hsimah.com/status.json` shows the live commit. If the logs show `failed validation`, the commit named there is held back and the previous one stays live. Fix voyagr and the next commit is picked up.
+No action is needed: artechive-sync publishes voyagr's `main` within `SYNC_INTERVAL` seconds (default 300). `https://artefacts.example.com/status.json` shows the live commit. If the logs show `failed validation`, the commit named there is held back and the previous one stays live. Fix voyagr and the next commit is picked up.

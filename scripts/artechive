@@ -3,6 +3,7 @@
 # without MCP (pi) and for people. Needs curl, jq and base64.
 #
 #   export ARTECHIVE_TOKEN=<your Forgejo token, scope read:user>
+#   export ARTECHIVE_URL=<your artechive>   # only for a copy from git; /skills/artechive has it built in
 #   artechive rules
 #   artechive preview DIR [--slug SLUG] [--kind html|md]
 #   artechive submit DIR [--slug SLUG] [--kind html|md] [--clobber-slug] [--force "REASON"]
@@ -19,10 +20,13 @@
 # that serves it for an hour (exit 0), or the findings that stopped it.
 
 set -eu
-URL=${ARTECHIVE_URL:-https://artefacts.loft.hsimah.com}
+# Empty in git. scripts/fill-instance.sh sets it in the copy an instance serves.
+DEFAULT_URL=
+URL=${ARTECHIVE_URL:-$DEFAULT_URL}
 
 die() { printf 'artechive: %s\n' "$*" >&2; exit 2; }
-need_token() { [ -n "${ARTECHIVE_TOKEN:-}" ] || die "set ARTECHIVE_TOKEN to your Forgejo token (scope read:user)"; }
+need_url() { [ -n "$URL" ] || die "set ARTECHIVE_URL to your artechive's address"; }
+need_token() { need_url; [ -n "${ARTECHIVE_TOKEN:-}" ] || die "set ARTECHIVE_TOKEN to your Forgejo token (scope read:user)"; }
 
 # api METHOD PATH [BODY_FILE]: prints the body; fails on HTTP errors with the server's message.
 api() {
@@ -67,6 +71,7 @@ cmd=${1:-help}
 [ $# -gt 0 ] && shift
 case "$cmd" in
   rules)
+    need_url
     curl -fsS "$URL/api/rules"
     ;;
 
@@ -164,7 +169,7 @@ case "$cmd" in
     ;;
 
   help|-h|--help)
-    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   *)
     die "unknown command $cmd (try: artechive help)"
