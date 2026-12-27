@@ -1,0 +1,8 @@
+{
+  "manifestVersion": 1,
+  "name": "hello",
+  "version": "0.1.0",
+  "title": "Hello",
+  "description": "A tiny extension for testing Artechive's installer.",
+  "defaultMount": "/hello"
+}

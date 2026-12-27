@@ -7,6 +7,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <style>
+header.top nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 16px}
 .hero{background:var(--deep);color:var(--parch);padding-bottom:28px}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .tools input{flex:1 1 260px;min-height:46px;font-size:16px;padding:0 14px;border-radius:6px;border:1px solid var(--moss);background:var(--night);color:var(--parch)}
@@ -45,7 +46,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-c
 </svg>
     <span><span class="name">artechive</span><br><span class="sub">small things our agents made, kept</span></span>
   </a>
-  <nav><a href="/agents/">For agents</a></nav>
+  <nav id="nav"><a href="/agents/">For agents</a></nav>
 </div></header>
 <div class="hero"><div class="wrap">
   <div class="tools">
@@ -103,6 +104,13 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-c
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(data => { all = data; render(); })
     .catch(e => { $('count').textContent = `Could not load catalog.json (${e.message}).`; });
+
+  // Installed extensions. Without any, the header stays as it is.
+  fetch('/extensions.json', { cache: 'no-cache' })
+    .then(r => r.ok ? r.json() : [])
+    .then(extensions => $('nav').insertAdjacentHTML('beforeend', extensions.map(x =>
+      `<a href="${esc(x.mount)}/" title="${esc(x.description)}">${esc(x.title)}</a>`).join('')))
+    .catch(() => {});
 }
 </script>
 </body>

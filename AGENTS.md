@@ -12,6 +12,7 @@ site/                 gallery (/), Markdown viewer (/md/), n8n viewer (/n8n/), a
                       library button (bar.js), theme.css, icons, removed page, style, fonts
 scripts/validate.sh   artefact rule checks: sh scripts/validate.sh -d DIR [-r retired.json] [slug ...]
 scripts/catalog.sh    builds catalog.json for the gallery: sh scripts/catalog.sh DIR
+scripts/install-extensions.sh  checks the extensions in artechive.json and copies them into the web root
 scripts/artechive     CLI over the intake REST API (submit, status, list, get, delete, rules)
 .llms/skills/         the artefact-intake skill agents follow to submit
 .claude/skills/       pointer so Claude Code finds that skill; keep its description in step
@@ -21,14 +22,17 @@ intake/policy.json    lint rule levels: error | warn | off
 deploy/               production compose, Dockerfiles, nginx config, .env.example
 compose.dev.yaml      local preview serving examples/
 examples/             sample artefacts for local runs and CI
-docs/                 artefact rules (served to agents) and deployment notes
+artechive.json        which extensions to install, and where (empty list in git)
+extensions/           built extension folders to install; contents are gitignored
+test/                 installer tests and the hello extension fixture (not in examples/, where every folder is an artefact)
+docs/                 artefact rules (served to agents), extensions and deployment notes
 ```
 
 ## How it runs
 
 Three containers, defined here in `deploy/compose.yaml` and referenced from space-needle (the-loft):
 
-- **artechive**: nginx with `site/` baked in, plus the intake skill and CLI at `/skills/` for `/agents/`. It serves `/a/<slug>/` and `catalog.json` from the volume that artechive-sync publishes, and `/preview/<token>/` from the volume intake writes previews to. A retired slug answers 410 with `site/gone.html`. A folder with `index.md` redirects to `/md/`, and one with `workflow.json` to `/n8n/`. `sub_filter` adds `site/bar.js` (the library button) after `<head>` on artefact HTML.
+- **artechive**: nginx with `site/` baked in, plus the intake skill and CLI at `/skills/` for `/agents/`. It serves `/a/<slug>/` and `catalog.json` from the volume that artechive-sync publishes, and `/preview/<token>/` from the volume intake writes previews to. A retired slug answers 410 with `site/gone.html`. A folder with `index.md` redirects to `/md/`, and one with `workflow.json` to `/n8n/`. `sub_filter` adds `site/bar.js` (the library button) after `<head>` on artefact HTML. While the image builds, `scripts/install-extensions.sh` checks the extensions listed in `artechive.json` and copies each to its own path, such as `/agua/`, and writes `/extensions.json`, which the gallery reads to link to them. See [docs/extensions.md](docs/extensions.md).
 - **artechive-sync**: every 5 minutes it fetches voyagr's `main`. A new commit is checked with `validate.sh`, gets a `catalog.json`, and is swapped in by renaming a symlink. A commit that fails validation is never published, and the last good one stays live. It also refuses to replace live artefacts with an empty tree unless `ALLOW_EMPTY=1`.
 - **artechive-intake**: the MCP (`/mcp`) and REST (`/api/*`) service agents submit through. `preview_artefact` runs validate.sh and lint only and writes the result to the previews volume for an hour, without committing. Each submission runs validate.sh, then lint (`intake/src/lint.ts`, levels from `policy.json`), then the model review (`intake/src/review.ts`, an OpenAI-compatible endpoint, llama-swap on helarctos), one at a time. A pass is committed to voyagr by the bot with the submitter as author, and the commit message records every check's result.
 
@@ -52,6 +56,7 @@ Lint is where quality rules go. Each rule has a level in `intake/policy.json`: `
 
 ```sh
 sh scripts/validate.sh -d examples                 # check the example artefacts
+sh test/install-extensions.test.sh                 # test the extension installer
 docker compose -f compose.dev.yaml up --build      # preview on http://127.0.0.1:8080
 cd intake && npm ci && npm test                    # intake tests (need jq; fake Forgejo and model)
 npm run build && npm run smoke                     # check the bundled server

@@ -16,11 +16,13 @@ jobs:
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends jq > /dev/null
       - name: Shell syntax
-        run: for f in scripts/*.sh scripts/artechive sync/*.sh; do sh -n "$f"; done
+        run: for f in scripts/*.sh scripts/artechive sync/*.sh test/*.sh; do sh -n "$f"; done
       - name: Validate examples
         run: sh scripts/validate.sh -d examples
       - name: Build catalog
         run: sh scripts/catalog.sh examples | jq -e 'length > 0' > /dev/null
+      - name: Test the extension installer
+        run: sh test/install-extensions.test.sh
 
   intake:
     runs-on: ubuntu-latest

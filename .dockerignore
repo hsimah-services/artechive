@@ -10,3 +10,4 @@ intake/dist
 !site/**/*.md
 !docs/artefact-rules.md
 !.llms/skills/artefact-intake/SKILL.md
+!extensions/**/*.md
