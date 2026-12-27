@@ -28,6 +28,18 @@ export interface Meta {
   prompt?: string;
   /** true to leave out artechive's library button on this artefact's page. */
   hide_library_button?: boolean;
+  /** Makes this artefact a template. validate.sh checks the shape. */
+  template?: TemplateNotes;
+  /** Slug of the template this artefact is made from. */
+  from_template?: string;
+}
+
+/** What a template tells the agents that use it. */
+export interface TemplateNotes {
+  /** What to use it for. */
+  use_for: string;
+  /** The files to fill in, each with a note on what goes in it. Every other file is the same in each artefact made from it. */
+  files: Record<string, string>;
 }
 
 export interface BundleFile {
@@ -42,6 +54,8 @@ export interface Bundle {
   meta: Meta;
   files: BundleFile[];
   bytes: number;
+  /** Paths the service copied from the template in meta.from_template. Never set from what the caller sent. */
+  templatePaths?: ReadonlySet<string>;
 }
 
 export class BundleError extends Error {}
@@ -123,6 +137,8 @@ export function artefactJson(meta: Meta, created: string, submittedBy: string): 
   if (meta.made_with) doc.made_with = meta.made_with;
   if (meta.prompt) doc.prompt = meta.prompt;
   if (meta.hide_library_button === true) doc.hide_library_button = true;
+  if (meta.template != null) doc.template = meta.template;
+  if (meta.from_template != null) doc.from_template = meta.from_template;
   doc.submitted_by = submittedBy;
   return JSON.stringify(doc, null, 2) + '\n';
 }

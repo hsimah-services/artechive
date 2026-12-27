@@ -1,8 +1,19 @@
 {
   "title": "Code fiddle",
-  "description": "A small HTML, CSS and JavaScript playground: edit three panes and see the result run in a sandboxed preview, with console output. Handy for trying out a snippet without setting up a project.",
+  "description": "An HTML, CSS and JavaScript playground: edit three panes and see the result run in a sandboxed preview, with console output. Also the template for reusable code snippets.",
   "created": "2026-12-20",
-  "tags": ["code", "tool"],
+  "tags": [
+    "code",
+    "tool"
+  ],
   "made_with": "Claude",
-  "prompt": "A clone of a code fiddle: three text areas for HTML, CSS and JS and an iframe that runs the three together."
+  "prompt": "A clone of a code fiddle: three text areas for HTML, CSS and JS and an iframe that runs the three together.",
+  "template": {
+    "use_for": "Reusable browser code that people will want to try and copy: a component, an effect, or a snippet of HTML, CSS or JavaScript.",
+    "files": {
+      "snippet.html": "The markup that goes inside <body>, with sample content. No <html>, <head>, <style> or <script>.",
+      "snippet.css": "The styles. Name classes after the component so they can be pasted into another page. To use the library's colours, start with @import url(/theme.css); and use its variables, such as var(--acc); that also makes it follow dark mode. Leave this file out if there are none.",
+      "snippet.js": "The behaviour, as a plain script that runs after the markup. No imports, and leave this file out if there is none."
+    }
+  }
 }

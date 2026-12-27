@@ -1,5 +1,5 @@
 /* Shared by the gallery and the viewers. Artefacts bring their own styles.
-   The colours come from theme.css, which artefacts can copy too. */
+   The colours come from theme.css, which artefacts can use too. */
 @import url(/theme.css);
 @font-face{font-family:"Pixelify Sans";font-weight:500;font-display:swap;src:url(/fonts/pixelify-sans-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Pixelify Sans";font-weight:700;font-display:swap;src:url(/fonts/pixelify-sans-latin-700-normal.woff2) format("woff2")}

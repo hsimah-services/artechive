@@ -21,6 +21,8 @@ jobs:
         run: sh scripts/validate.sh -d examples
       - name: Build catalog
         run: sh scripts/catalog.sh examples | jq -e 'length > 0' > /dev/null
+      - name: Test the artefact rules
+        run: sh test/validate.test.sh
       - name: Test the extension installer
         run: sh test/install-extensions.test.sh
       - name: Test filling in the instance's addresses

@@ -26,6 +26,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-c
 .card .meta .tag{color:var(--sprout)}
 .card .kind{font-weight:600;padding:2px 8px;border-radius:10px;background:var(--leaf);color:var(--forest)}
 .card .kind.md{background:var(--gold)}
+.card .kind.template{background:var(--sprout)}
 .empty{padding:40px 0;color:var(--soft)}
 </style>
 </head>
@@ -76,12 +77,13 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-c
     const q = state.q.trim().toLowerCase();
     const rows = all.filter(a =>
       (!state.tag || a.tags.includes(state.tag)) &&
-      (!q || [a.title, a.description, a.slug, ...a.tags].join(' ').toLowerCase().includes(q)));
+      (!q || [a.title, a.description, a.slug, a.from_template, ...a.tags].join(' ').toLowerCase().includes(q)));
     $('count').textContent = all.length === 0 ? 'Nothing archived yet.'
       : `${rows.length} of ${all.length} artefact${all.length === 1 ? '' : 's'}`;
     $('list').innerHTML = rows.map(a => `<li><a class="card" href="${esc(a.url)}">
       <h2>${esc(a.title)}</h2><p>${esc(a.description)}</p>
       <span class="meta"><span class="kind ${a.kind === 'md' ? 'md' : 'html'}">${a.kind === 'md' ? 'document' : 'page'}</span>
+      ${a.template ? '<span class="kind template">template</span>' : ''}
       <span>${esc(fmt(a.created))}</span>${a.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</span></a></li>`).join('');
     const tags = [...new Set(all.flatMap(a => a.tags))].sort();
     $('tags').innerHTML = tags.map(t => `<button type="button" data-tag="${esc(t)}" aria-pressed="${t === state.tag}">${esc(t)}</button>`).join('');

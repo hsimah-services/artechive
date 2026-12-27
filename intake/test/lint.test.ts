@@ -23,8 +23,32 @@ test('a clean page has no findings', async () => {
   assert.deepEqual(fs, []);
 });
 
+test('a fragment for a template is not held to the rules for a whole page', async () => {
+  const fs = await lint([
+    { path: 'index.html', content: doc('', '<p>Hi</p>') },
+    { path: 'snippet.html', content: '<h3 class="t">Toggle</h3>\n<label><input type="checkbox"> On</label>\n<button class="toggle">On</button>\n' },
+  ]);
+  assert.deepEqual(fs, []);
+});
+
+const theme = readFileSync(resolve(import.meta.dirname, '../../site/theme.css'), 'utf8');
+
+test('a page can link or import the shared theme', async () => {
+  const fs = await lint([
+    { path: 'index.html', content: doc('<link rel="stylesheet" href="/theme.css">\n<link rel="stylesheet" href="./s.css">', '<p>Hi</p>') },
+    { path: 's.css', content: '@import url(/theme.css);\nbody { background: var(--bg); }' },
+  ]);
+  assert.deepEqual(fs, []);
+});
+
+test('the theme keeps every variable the rules promise', () => {
+  const rulesDoc = readFileSync(resolve(import.meta.dirname, '../../docs/artefact-rules.md'), 'utf8');
+  const promised = rulesDoc.split('\n').find((l) => l.startsWith('**Theme'))!.match(/--[a-z-]+/g)!;
+  const defined = [...theme.matchAll(/(--[a-z-]+):/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(promised)].sort(), [...new Set(defined)].sort());
+});
+
 test('the artechive theme, copied into an artefact, lints clean', async () => {
-  const theme = readFileSync(resolve(import.meta.dirname, '../../site/theme.css'), 'utf8');
   const fs = await lint([
     { path: 'index.html', content: doc('<link rel="stylesheet" href="./artechive-theme.css">', '<p>Hi</p>') },
     { path: 'artechive-theme.css', content: theme },

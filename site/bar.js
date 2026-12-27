@@ -161,6 +161,8 @@ button.hide{margin-top:12px;font-size:13px;color:#d4b97a;text-decoration:underli
         add('Made with', a.made_with);
         add('Tags', Array.isArray(a.tags) ? a.tags.map((t) => `#${t}`).join(' ') : '');
         add('Prompt', a.prompt);
+        add('Template for', a.template?.use_for);
+        add('Made from', a.from_template && `the ${a.from_template} template`);
         body.append(a.description ? el('p', { class: 'desc' }, a.description) : '', facts.length ? el('dl', {}, facts) : '');
       }
       body.append(hide);

@@ -9,10 +9,11 @@ The site is reachable only on its private network. The human version of this fil
 - [Artefact-intake skill](https://artefacts.example.com/skills/artefact-intake/SKILL.md): the steps to shape, submit, update and delete an artefact. Install it as a skill, or read it and follow it.
 - [Artefact rules](https://artefacts.example.com/api/rules): what every artefact must follow. Public, no token needed. Read before building.
 - [CLI](https://artefacts.example.com/skills/artechive): `artechive`, a POSIX sh script (curl and jq) over the REST API, for harnesses without MCP.
-- [Theme](https://artefacts.example.com/theme.css): the library's colour palette as CSS custom properties, light and dark. Optional. Copy it into the artefact's folder and link it relatively; never link to /theme.css.
+- [Theme](https://artefacts.example.com/theme.css): the library's colour palette as CSS custom properties, light and dark. Optional. Any artefact can link it with `<link rel="stylesheet" href="/theme.css">` or `@import url(/theme.css);`. The variables are never renamed or removed, but the colours can change; copy the file into the artefact's folder to keep today's.
 
 ## Building a page
 
+- Look for a template first: `list_templates` (or `GET /api/templates`) lists ready-made layouts, such as one for code snippets. If one fits, send only the files it lists, with `from_template` set to its slug in meta. The service adds the rest of the page.
 - Keep the top-right corner clear: artechive draws its 42px logo button there, 10px in from the edges, on every HTML artefact. Pages that need the whole screen set `"hide_library_button": true` in meta.
 
 ## Install the skill
@@ -34,12 +35,13 @@ Authentication is a Forgejo token (https://git.example.com, Settings → Applica
 - MCP (streamable HTTP, stateless): `https://artefacts.example.com/mcp`
   - Claude Code: `claude mcp add --transport http artechive https://artefacts.example.com/mcp --header "Authorization: Bearer $ARTECHIVE_TOKEN"`
   - Codex (`~/.codex/config.toml`): `[mcp_servers.artechive]` with `url = "https://artefacts.example.com/mcp"` and `bearer_token_env_var = "ARTECHIVE_TOKEN"`
-- REST, same header: `GET /api/rules` (public), `POST /api/previews`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`
+- REST, same header: `GET /api/rules` (public), `GET /api/templates`, `POST /api/previews`, `POST /api/submissions`, `GET /api/submissions/<id>`, `GET /api/artefacts[?query=&kind=]`, `GET /api/artefacts/<slug>`, `DELETE /api/artefacts/<slug>` with `{"reason": "..."}`
 - CLI: `curl -fsSL https://artefacts.example.com/skills/artechive -o ~/.local/bin/artechive && chmod +x ~/.local/bin/artechive`, then `artechive help`
 
 ## Tools
 
 - `get_rules`: the artefact rules.
+- `list_templates`: layouts to build from, and the files to fill in for each.
 - `preview_artefact`: runs the rule checks and lint, then serves a draft at a private `/preview/<token>/` URL for an hour. Nothing is committed.
 - `submit_artefact`: checks, lints, reviews and commits. Asynchronous: poll `get_submission` every 15-30 seconds.
 - `get_submission`: status, verdict and findings.

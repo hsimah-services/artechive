@@ -10,16 +10,18 @@ import {
   BundleError,
   isText,
   parseBundle,
+  SLUG_RE,
   stage,
   unstage,
   type Bundle,
   type InFile,
   type Meta,
+  type TemplateNotes,
 } from './bundle.ts';
 import type { Config } from './config.ts';
 import type { Action, Store, Submission } from './db.ts';
 import { verdictOf, type Finding } from './findings.ts';
-import { ForgejoError, type FileChange, type Forgejo } from './forgejo.ts';
+import { ForgejoError, type FileChange, type Forgejo, type TreeFile } from './forgejo.ts';
 import { deleteMessage, submitMessage } from './message.ts';
 import { runValidate } from './validate.ts';
 
@@ -80,6 +82,14 @@ export interface PreviewResult {
   message: string;
 }
 
+/** A published template, read from the artefacts repo. */
+interface Template {
+  /** Paths each artefact made from it fills in. */
+  slots: string[];
+  /** Files copied unchanged into each of them. */
+  fixed: TreeFile[];
+}
+
 const MAX_QUEUE = 20;
 /** Preview folders are named by an unguessable token; nginx serves only names of this shape. */
 const PREVIEW_TOKEN_RE = /^[a-f0-9]{32}$/;
@@ -122,15 +132,61 @@ export class IntakeService {
 
   // ---- submit -------------------------------------------------------------
 
-  /** Checks the request, queues it, and returns at once. Poll getSubmission for the outcome. */
-  async submit(caller: Caller, args: SubmitArgs): Promise<Submission> {
-    let bundle: Bundle;
+  /** The files as they would be committed: what the caller sent, plus the rest of the template if there is one. */
+  private async bundle(args: PreviewArgs): Promise<Bundle> {
+    const copied = await this.templateFiles(args);
     try {
-      bundle = parseBundle(args, { maxBytes: this.cfg.maxBundleBytes, maxFiles: this.cfg.maxFiles });
+      const bundle = parseBundle(
+        { ...args, files: copied.length ? [...copied, ...args.files] : args.files },
+        { maxBytes: this.cfg.maxBundleBytes, maxFiles: this.cfg.maxFiles },
+      );
+      if (copied.length) bundle.templatePaths = new Set(copied.map((f) => f.path));
+      return bundle;
     } catch (e) {
       if (e instanceof BundleError) throw new UserError(e.message);
       throw e;
     }
+  }
+
+  /** The files to copy from meta.from_template, after checking that the caller sent only what the template leaves open. */
+  private async templateFiles({ slug, meta, files }: PreviewArgs): Promise<InFile[]> {
+    const from: unknown = meta?.from_template;
+    if (from == null || !Array.isArray(files)) return [];
+    if (typeof from !== 'string' || !SLUG_RE.test(from)) throw new UserError('meta.from_template must be the slug of a template; list_templates shows them');
+    if (from === slug) throw new UserError(`"${slug}" can't be made from itself; to change the template, leave out from_template and send every file`);
+    const template = await this.template(from);
+    if (!template) throw new UserError(`"${from}" is not a template. list_templates shows the ones there are; to send a page of your own, leave out from_template and send every file.`);
+
+    const sent = new Set(files.map((f) => String(f?.path).toLowerCase()));
+    const clash = template.fixed.filter((f) => sent.has(f.path.toLowerCase())).map((f) => f.path);
+    if (clash.length) {
+      throw new UserError(
+        `leave out ${clash.join(', ')}: the service copies the "${from}" template's own files. Fill in ${template.slots.join(', ')}. ` +
+          'If the page needs a different layout, leave out from_template and send every file.',
+      );
+    }
+    if (!template.slots.some((p) => sent.has(p.toLowerCase()))) {
+      throw new UserError(`send at least one of the files the "${from}" template leaves open: ${template.slots.join(', ')}`);
+    }
+    return Promise.all(
+      template.fixed.map(async (f) => ({ path: f.path, content: (await this.forgejo.readBlob(f.sha)).toString('base64'), encoding: 'base64' as const })),
+    );
+  }
+
+  /** The template with this slug, or null if there is no such artefact or it isn't one. */
+  private async template(slug: string): Promise<Template | null> {
+    const manifest = await this.forgejo.readFile(`artefacts/${slug}/artefact.json`);
+    if (!manifest) return null;
+    const notes = (JSON.parse(manifest.content.toString('utf8')) as Partial<Meta>).template;
+    if (!notes) return null;
+    const slots = Object.keys(notes.files);
+    const files = (await this.forgejo.listFolder(`artefacts/${slug}`)) ?? [];
+    return { slots, fixed: files.filter((f) => f.path !== 'artefact.json' && !slots.includes(f.path)) };
+  }
+
+  /** Checks the request, queues it, and returns at once. Poll getSubmission for the outcome. */
+  async submit(caller: Caller, args: SubmitArgs): Promise<Submission> {
+    const bundle = await this.bundle(args);
     if (args.force && (typeof args.force.reason !== 'string' || args.force.reason.trim().length < 10)) {
       throw new UserError('force.reason must explain, in a sentence, why the user wants to override the warnings');
     }
@@ -278,13 +334,7 @@ export class IntakeService {
   async preview(caller: Caller, args: PreviewArgs): Promise<PreviewResult> {
     const dirRoot = this.cfg.previewDir;
     if (!dirRoot) throw new UserError('previews are not set up on this server', 501);
-    let bundle: Bundle;
-    try {
-      bundle = parseBundle(args, { maxBytes: this.cfg.maxBundleBytes, maxFiles: this.cfg.maxFiles });
-    } catch (e) {
-      if (e instanceof BundleError) throw new UserError(e.message);
-      throw e;
-    }
+    const bundle = await this.bundle(args);
     await this.sweepPreviews();
     if ((await this.previewTokens()).length >= this.cfg.maxPreviews) {
       throw new UserError(`too many previews are open (limit ${this.cfg.maxPreviews}); try again once some expire`, 429);
@@ -424,15 +474,27 @@ export class IntakeService {
 
   // ---- read ---------------------------------------------------------------
 
-  async list(query?: string, kind?: string): Promise<unknown[]> {
+  private async catalog(): Promise<Array<Record<string, unknown>>> {
     const res = await fetch(this.cfg.catalogUrl, { signal: AbortSignal.timeout(10_000) });
     if (!res.ok) throw new Error(`catalog: ${res.status}`);
-    const all = (await res.json()) as Array<Record<string, unknown>>;
+    return (await res.json()) as Array<Record<string, unknown>>;
+  }
+
+  async list(query?: string, kind?: string): Promise<unknown[]> {
     const q = query?.toLowerCase().trim();
-    return all
+    return (await this.catalog())
       .filter((a) => !kind || a.kind === kind)
-      .filter((a) => !q || JSON.stringify([a.slug, a.title, a.description, a.tags]).toLowerCase().includes(q))
+      .filter((a) => !q || JSON.stringify([a.slug, a.title, a.description, a.tags, a.from_template]).toLowerCase().includes(q))
       .map((a) => ({ ...a, url: this.url(String(a.slug)) }));
+  }
+
+  /** Published templates, with everything an agent needs to use one without fetching it. */
+  async listTemplates(): Promise<unknown[]> {
+    return (await this.catalog()).flatMap((a) => {
+      const notes = a.template as TemplateNotes | undefined;
+      if (!notes) return [];
+      return [{ slug: a.slug, title: a.title, kind: a.kind, use_for: notes.use_for, files: notes.files, tags: a.tags, url: this.url(String(a.slug)) }];
+    });
   }
 
   async get(slug: string, includeVendor = false): Promise<unknown> {
@@ -444,9 +506,17 @@ export class IntakeService {
       throw new UserError(`no artefact "${slug}"`, 404);
     }
     let budget = 1024 * 1024;
-    let meta: unknown = null;
+    const manifest = files.find((f) => f.path === 'artefact.json');
+    const meta = manifest ? (JSON.parse((await this.forgejo.readBlob(manifest.sha)).toString('utf8')) as Partial<Meta>) : null;
+    const from = meta?.from_template;
+    const copied = new Set((from ? await this.template(from) : null)?.fixed.map((f) => f.path));
     const out: Array<{ path: string; size: number; encoding?: string; content?: string; omitted?: string }> = [];
     for (const f of files.sort((a, b) => a.path.localeCompare(b.path))) {
+      if (f === manifest) continue;
+      if (copied.has(f.path)) {
+        out.push({ path: f.path, size: f.size, omitted: `comes from the "${from}" template; leave it out when you resubmit` });
+        continue;
+      }
       if (f.path.startsWith('vendor/') && !includeVendor) {
         out.push({ path: f.path, size: f.size, omitted: 'vendor file; pass include_vendor to fetch' });
         continue;
@@ -457,10 +527,6 @@ export class IntakeService {
       }
       const data = await this.forgejo.readBlob(f.sha);
       budget -= data.length;
-      if (f.path === 'artefact.json') {
-        meta = JSON.parse(data.toString('utf8'));
-        continue;
-      }
       const text = isText(f.path);
       out.push({ path: f.path, size: f.size, encoding: text ? 'utf8' : 'base64', content: data.toString(text ? 'utf8' : 'base64') });
     }

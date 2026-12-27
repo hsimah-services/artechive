@@ -3,109 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Code fiddle</title>
-<style>
-:root{
-  color-scheme:light dark;
-  --bg:light-dark(#f3f4f8,#0e1117);
-  --panel:light-dark(#ffffff,#161b24);
-  --panel-2:light-dark(#f8f9fc,#1b212c);
-  --line:light-dark(#dfe2ea,#272e3b);
-  --ink:light-dark(#1c2130,#e6e9f0);
-  --soft:light-dark(#5d6577,#9aa3b5);
-  --acc:light-dark(#5b4ee6,#8b80ff);
-  --acc-ink:#fff;
-  --acc-soft:light-dark(#ecebff,#252244);
-  --html:#e8743b;--css:#3b8fe8;--js:#e3b51d;
-  --warn-bg:light-dark(#fff8e1,#2c2614);--warn:light-dark(#8a5a00,#f0c35a);
-  --err-bg:light-dark(#fdeced,#33191c);--err:light-dark(#b3261e,#ff8f87);
-  --radius:12px;
-  --shadow:0 1px 2px rgb(16 24 40 / .06),0 1px 3px rgb(16 24 40 / .08);
-  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
-  --mono:ui-monospace,"SFMono-Regular","Cascadia Code","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
-}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans);display:flex;flex-direction:column}
-button,input{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-
-/* Top bar */
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px;margin-right:auto;color:inherit;text-decoration:none}
-.logo{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),#c056e6);color:#fff;font:700 14px/1 var(--mono)}
-.brand b{font-size:16px;font-weight:650;letter-spacing:-.01em}
-.brand small{display:block;color:var(--soft);font-size:12px}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px;cursor:pointer;transition:background .15s,border-color .15s,transform .05s}
-.btn:hover{background:var(--panel-2);border-color:color-mix(in srgb,var(--line),var(--ink) 18%)}
-.btn:active{transform:translateY(1px)}
-.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-.btn.primary:hover{background:color-mix(in srgb,var(--acc),#000 12%)}
-.btn svg{width:14px;height:14px;fill:currentColor}
-kbd{font:600 11px/1 var(--mono);padding:3px 5px;border-radius:5px;background:rgb(255 255 255 / .2)}
-.btn:not(.primary) kbd{background:var(--panel-2);border:1px solid var(--line)}
-.switch{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--soft);cursor:pointer;user-select:none}
-.switch input{appearance:none;width:34px;height:20px;margin:0;border-radius:99px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
-.switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0 / .3);transition:transform .15s}
-.switch input:checked{background:var(--acc)}
-.switch input:checked::after{transform:translateX(14px)}
-
-/* Workspace */
-main{flex:1;min-height:0;display:grid;gap:12px;padding:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
-.col{display:flex;flex-direction:column;gap:12px;min-height:0}
-.pane{display:flex;flex-direction:column;min-height:0;flex:1;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
-.pane-head{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;border-bottom:1px solid var(--line);background:var(--panel-2);font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
-.pane-head .tools{margin-left:auto;display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:500}
-.dot{width:9px;height:9px;border-radius:50%;flex:none}
-.dot.html{background:var(--html)}.dot.css{background:var(--css)}.dot.js{background:var(--js)}.dot.out{background:#3fbf7f}
-.mini{border:0;background:transparent;color:var(--soft);font-size:12px;padding:3px 8px;border-radius:6px;cursor:pointer}
-.mini:hover{background:var(--line);color:var(--ink)}
-textarea{flex:1;width:100%;min-height:0;margin:0;padding:12px 14px;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:13.5px/1.6 var(--mono);font-variant-ligatures:none;tab-size:2;white-space:pre;overflow:auto}
-textarea::selection{background:var(--acc-soft)}
-.pane:focus-within{border-color:color-mix(in srgb,var(--acc),var(--line) 45%)}
-
-.preview{flex:2.2}
-.stage{flex:1;position:relative;background:#fff}
-.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
-.stamp{font:12px var(--mono);color:var(--soft)}
-
-.console{flex:1;max-height:34%}
-.log{flex:1;overflow:auto;margin:0;padding:4px 0;font:12.5px/1.5 var(--mono);font-variant-ligatures:none}
-.log div{padding:3px 12px;border-bottom:1px solid color-mix(in srgb,var(--line),transparent 50%);white-space:pre-wrap;word-break:break-word}
-.log .warn{background:var(--warn-bg);color:var(--warn)}
-.log .error{background:var(--err-bg);color:var(--err)}
-.log .info{color:var(--acc)}
-.log .sys{color:var(--soft);font-style:italic}
-.log .empty{color:var(--soft);border:0}
-.count{min-width:18px;padding:1px 6px;border-radius:99px;background:var(--line);color:var(--ink);font:600 11px/1.4 var(--mono);text-align:center}
-.count.has-err{background:var(--err);color:#fff}
-
-/* Narrow screens: one column, panes stacked, page scrolls */
-@media (max-width:860px){
-  body{height:auto;min-height:100%}
-  main{grid-template-columns:1fr;padding:10px;gap:10px}
-  .pane{flex:none}
-  .editors .pane{height:220px}
-  .preview{height:360px}
-  .console{height:180px;max-height:none}
-  .hint{display:none}
-  .brand small{display:none}
-}
-@media (max-width:520px){
-  .brand{flex-basis:100%}
-  .switch{margin-right:auto}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+<title>Code snippet</title>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <header class="bar">
   <a class="brand" href="/" title="Back to the archive">
     <span class="logo" aria-hidden="true">&lt;/&gt;</span>
-    <span><b>Code fiddle</b><small>HTML, CSS and JavaScript, run in a sandbox</small></span>
+    <span><b id="title">Code snippet</b><small id="about">HTML, CSS and JavaScript, run in a sandbox</small></span>
   </a>
   <label class="switch" title="Run automatically a moment after you stop typing"><input type="checkbox" id="auto" checked> Auto-run</label>
-  <button class="btn" id="reset" type="button" title="Replace all three panes with the example">Reset</button>
+  <button class="btn" id="reset" type="button" title="Undo your edits in all three panes">Reset</button>
   <button class="btn primary" id="run" type="button" title="Run (Ctrl+Enter)">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Run <kbd class="hint" id="kbd">Ctrl ↵</kbd>
   </button>
@@ -114,15 +23,18 @@ textarea::selection{background:var(--acc-soft)}
 <main>
   <div class="col editors">
     <section class="pane">
-      <div class="pane-head"><span class="dot html"></span><label for="html">HTML</label></div>
+      <div class="pane-head"><span class="dot html"></span><label for="html">HTML</label>
+        <span class="tools"><button class="mini" type="button" data-copy="html" aria-label="Copy the HTML">Copy</button></span></div>
       <textarea id="html" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
     </section>
     <section class="pane">
-      <div class="pane-head"><span class="dot css"></span><label for="css">CSS</label></div>
+      <div class="pane-head"><span class="dot css"></span><label for="css">CSS</label>
+        <span class="tools"><button class="mini" type="button" data-copy="css" aria-label="Copy the CSS">Copy</button></span></div>
       <textarea id="css" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
     </section>
     <section class="pane">
-      <div class="pane-head"><span class="dot js"></span><label for="js">JavaScript</label></div>
+      <div class="pane-head"><span class="dot js"></span><label for="js">JavaScript</label>
+        <span class="tools"><button class="mini" type="button" data-copy="js" aria-label="Copy the JavaScript">Copy</button></span></div>
       <textarea id="js" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
     </section>
   </div>
@@ -140,281 +52,11 @@ textarea::selection{background:var(--acc-soft)}
   </div>
 </main>
 
-<!-- The example the page opens with. Kept in inert <template>s so it is easy to read and edit. -->
-<template id="ex-html"><div class="card">
-  <h1>Hello, fiddle 👋</h1>
-  <p>Edit the panes on the left. The preview re-runs as you type.</p>
-  <button id="counter">Clicked <span>0</span> times</button>
-</div>
-</template>
-<template id="ex-css">body {
-  margin: 0;
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  font-family: system-ui, sans-serif;
-  background: linear-gradient(135deg, #f6d5f7, #fbe9d7);
-}
-
-.card {
-  padding: 2rem 2.5rem;
-  border-radius: 20px;
-  background: white;
-  box-shadow: 0 20px 40px rgb(0 0 0 / .12);
-  text-align: center;
-}
-
-h1 { margin: 0 0 .25rem; }
-p  { color: #666; }
-
-#counter {
-  font: 600 1rem system-ui, sans-serif;
-  padding: .8rem 1.4rem;
-  border: 0;
-  border-radius: 999px;
-  color: white;
-  background: linear-gradient(135deg, #6d5dfc, #c056e6);
-  cursor: pointer;
-  transition: transform .1s;
-}
-#counter:active { transform: scale(.96); }
-</template>
-<template id="ex-js">// Runs in a sandboxed frame. console.log shows up in the console below.
-// Note: eval() and new Function() are blocked here by the page's security policy.
-const button = document.querySelector('#counter');
-const label = button.querySelector('span');
-let clicks = 0;
-
-button.addEventListener('click', () => {
-  clicks += 1;
-  label.textContent = clicks;
-  console.log('click', clicks);
-  if (clicks % 5 === 0) console.warn(clicks + ' clicks! Take a break?');
-});
-
-console.log('Ready. Click the button.');
-</template>
-
-<script>
-(() => {
-  'use strict';
-  const $ = (id) => document.getElementById(id);
-  const ed = { html: $('html'), css: $('css'), js: $('js') };
-  // HTML is read back as markup; CSS and JS as plain text (innerHTML would escape & < >).
-  const example = {
-    html: $('ex-html').innerHTML,
-    css: $('ex-css').content.textContent,
-    js: $('ex-js').content.textContent,
-  };
-
-  const auto = $('auto'), stage = $('stage'), log = $('log'), count = $('count'), stamp = $('stamp');
-  const KEY = 'artechive.fiddle.v1';
-  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  if (isMac) { $('kbd').textContent = '⌘ ↵'; $('run').title = 'Run (⌘+Enter)'; }
-
-  // ---- Saved work -------------------------------------------------------
-  function load() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (saved && typeof saved === 'object') return saved;
-    } catch (e) { /* storage unavailable or corrupt: start from the example */ }
-    return null;
-  }
-  function save() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({
-        html: ed.html.value, css: ed.css.value, js: ed.js.value, auto: auto.checked,
-      }));
-    } catch (e) { /* private mode or quota: work just isn't kept */ }
-  }
-  const saved = load();
-  for (const k of ['html', 'css', 'js']) {
-    ed[k].value = saved && typeof saved[k] === 'string' ? saved[k] : example[k];
-  }
-  if (saved && typeof saved.auto === 'boolean') auto.checked = saved.auto;
-
-  // ---- Console ------------------------------------------------------------
-  let lines = 0, errors = 0;
-  function clearLog() {
-    log.textContent = '';
-    lines = 0; errors = 0;
-    const empty = document.createElement('div');
-    empty.className = 'empty';
-    empty.textContent = 'Nothing logged yet.';
-    log.appendChild(empty);
-    updateCount();
-  }
-  function updateCount() {
-    count.textContent = String(lines);
-    count.classList.toggle('has-err', errors > 0);
-  }
-  function addLine(level, text) {
-    if (lines === 0) log.textContent = '';
-    if (lines >= 1000) log.removeChild(log.firstChild);
-    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
-    const row = document.createElement('div');
-    row.className = level;
-    row.textContent = text;
-    log.appendChild(row);
-    lines++;
-    if (level === 'error') errors++;
-    updateCount();
-    if (atBottom) log.scrollTop = log.scrollHeight;
-  }
-
-  // ---- Running ------------------------------------------------------------
-  // This script goes first in the preview. It forwards console calls and
-  // uncaught errors to this page with postMessage.
-  function bridge(token) {
-    return `(function(){
-var T=${JSON.stringify(token)};
-function fmt(v,d,seen){
-  d=d||0;seen=seen||[];
-  if(typeof v==='string')return d?JSON.stringify(v):v;
-  if(v===null||v===undefined||typeof v==='number'||typeof v==='boolean')return String(v);
-  if(typeof v==='bigint')return v+'n';
-  if(typeof v==='symbol')return v.toString();
-  if(typeof v==='function')return 'ƒ '+(v.name||'anonymous')+'()';
-  if(v instanceof Error)return v.name+': '+v.message+(v.stack&&d===0?'\\n'+v.stack.split('\\n').slice(0,4).join('\\n'):'');
-  if(typeof Element!=='undefined'&&v instanceof Element){var s='<'+v.tagName.toLowerCase();if(v.id)s+='#'+v.id;if(v.className&&typeof v.className==='string')s+='.'+v.className.trim().split(/\\s+/).join('.');return s+'>';}
-  if(seen.indexOf(v)>=0)return '[Circular]';
-  if(d>3)return Array.isArray(v)?'[…]':'{…}';
-  seen=seen.concat([v]);
-  try{
-    if(Array.isArray(v))return '['+v.slice(0,100).map(function(x){return fmt(x,d+1,seen)}).join(', ')+(v.length>100?', …':'')+']';
-    if(v instanceof Map)return 'Map('+v.size+') {'+Array.from(v).slice(0,50).map(function(e){return fmt(e[0],d+1,seen)+' => '+fmt(e[1],d+1,seen)}).join(', ')+'}';
-    if(v instanceof Set)return 'Set('+v.size+') {'+Array.from(v).slice(0,50).map(function(x){return fmt(x,d+1,seen)}).join(', ')+'}';
-    var ks=Object.keys(v),n=v.constructor&&v.constructor.name;
-    var body='{'+ks.slice(0,50).map(function(k){return k+': '+fmt(v[k],d+1,seen)}).join(', ')+(ks.length>50?', …':'')+'}';
-    return (n&&n!=='Object'?n+' ':'')+body;
-  }catch(e){return String(v)}
-}
-function send(level,args,line){
-  var text;try{text=Array.prototype.map.call(args,function(a){return fmt(a)}).join(' ')}catch(e){text='[unprintable]'}
-  try{parent.postMessage({fiddle:T,level:level,text:text,line:line||0},'*')}catch(e){}
-}
-['log','info','warn','error','debug'].forEach(function(m){
-  var orig=console[m];
-  console[m]=function(){send(m==='debug'?'log':m,arguments);if(orig)orig.apply(console,arguments)};
-});
-var oc=console.clear;console.clear=function(){send('clear',[]);if(oc)oc.call(console)};
-addEventListener('error',function(e){
-  send('error',[e.error&&e.error.name?e.error.name+': '+e.error.message:e.message||'Script error'],e.lineno);
-});
-addEventListener('unhandledrejection',function(e){send('error',['Uncaught (in promise) ',e.reason])});
-addEventListener('securitypolicyviolation',function(e){
-  if(e.blockedURI==='eval')return; // eval already throws an EvalError the code can see
-  send('error',['Blocked by the security policy: '+e.violatedDirective+(e.blockedURI?' ('+e.blockedURI+')':'')]);
-});
-})();`;
-  }
-
-  // Keep user text from closing our wrapper tags early.
-  const guard = (s, tag) => s.replace(new RegExp('</' + tag, 'gi'), '<\\/' + tag);
-
-  let token = '', jsLine = 1;
-  function run() {
-    clearTimeout(timer);
-    token = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    const head = '<!DOCTYPE html><html><head><meta charset="utf-8">'
-      + '<meta name="viewport" content="width=device-width, initial-scale=1">'
-      + '<script>' + bridge(token) + '<\/script>'
-      + '<style>' + guard(ed.css.value, 'style') + '</style>'
-      + '</head><body>' + ed.html.value
-      + '<script>';
-    // Line in the preview document where the JavaScript pane starts, to report errors against the pane.
-    jsLine = head.split('\n').length;
-    const doc = head + guard(ed.js.value, 'script') + '\n<\/script></body></html>';
-
-    // A fresh iframe each run, so timers and listeners from the last run die with it.
-    // No allow-same-origin: the user's code can't reach this page or its storage.
-    const frame = document.createElement('iframe');
-    frame.title = 'Preview';
-    frame.setAttribute('sandbox', 'allow-scripts allow-modals');
-    frame.srcdoc = doc;
-    stage.replaceChildren(frame);
-
-    clearLog();
-    const t = new Date();
-    stamp.textContent = 'ran ' + t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  }
-
-  window.addEventListener('message', (e) => {
-    const frame = stage.firstElementChild;
-    if (!frame || e.source !== frame.contentWindow) return;
-    const d = e.data;
-    if (!d || d.fiddle !== token) return;
-    if (d.level === 'clear') { clearLog(); addLine('sys', 'Console was cleared'); return; }
-    let text = String(d.text);
-    const line = Number(d.line) - jsLine + 1;
-    if (d.line && line >= 1) text += '  (JavaScript line ' + line + ')';
-    addLine(['log', 'info', 'warn', 'error'].includes(d.level) ? d.level : 'log', text);
-  });
-
-  // ---- Editing --------------------------------------------------------------
-  let timer = 0, saveTimer = 0;
-  function changed() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(save, 300);
-    if (auto.checked) { clearTimeout(timer); timer = setTimeout(run, 700); }
-  }
-
-  // insertText keeps the browser's undo history; fall back if it isn't supported.
-  function insert(ta, text) {
-    ta.focus();
-    if (!document.execCommand || !document.execCommand('insertText', false, text)) {
-      ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end');
-      ta.dispatchEvent(new Event('input'));
-    }
-  }
-
-  let escaped = false;
-  for (const ta of Object.values(ed)) {
-    ta.addEventListener('input', changed);
-    ta.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { escaped = true; return; }
-      const wasEscaped = escaped; escaped = false;
-      if (e.key === 'Tab' && !wasEscaped && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        // Tab indents. Press Esc first to Tab out of the editor instead.
-        const { value, selectionStart: s, selectionEnd: end } = ta;
-        if (s === end && !e.shiftKey) { e.preventDefault(); insert(ta, '  '); return; }
-        e.preventDefault();
-        const from = value.lastIndexOf('\n', s - 1) + 1;
-        const block = value.slice(from, end);
-        const out = e.shiftKey ? block.replace(/^ {1,2}/gm, '') : block.replace(/^/gm, '  ');
-        ta.setSelectionRange(from, end);
-        insert(ta, out);
-        ta.setSelectionRange(from, from + out.length);
-        return;
-      }
-      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-        // Keep the current line's indentation, and indent one more after { ( [ or an opening tag.
-        const s = ta.selectionStart;
-        const line = ta.value.slice(ta.value.lastIndexOf('\n', s - 1) + 1, s);
-        let indent = line.match(/^[ \t]*/)[0];
-        if (/[{([]\s*$/.test(line) || /<([a-z][\w-]*)(\s[^>]*)?>\s*$/i.test(line) && !/<\/|\/>\s*$/.test(line)) indent += '  ';
-        e.preventDefault();
-        insert(ta, '\n' + indent);
-      }
-    });
-  }
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
-  });
-  $('run').addEventListener('click', run);
-  $('clear').addEventListener('click', clearLog);
-  auto.addEventListener('change', () => { save(); if (auto.checked) run(); });
-  $('reset').addEventListener('click', () => {
-    const edited = ['html', 'css', 'js'].some((k) => ed[k].value !== example[k]);
-    if (edited && !confirm('Replace all three panes with the example? Your current code will be lost.')) return;
-    for (const k of ['html', 'css', 'js']) ed[k].value = example[k];
-    save();
-    run();
-  });
-
-  run();
-})();
-</script>
+<!--
+  This page is a template: every snippet made from it has this same file,
+  styles.css and app.js, and brings its own snippet.html, snippet.css and snippet.js. A snippet that needs
+  no CSS, say, leaves that file out. The title comes from artefact.json.
+-->
+<script src="./app.js"></script>
 </body>
 </html>

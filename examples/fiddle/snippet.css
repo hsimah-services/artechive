@@ -1,0 +1,31 @@
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  font-family: system-ui, sans-serif;
+  background: linear-gradient(135deg, #f6d5f7, #fbe9d7);
+}
+
+.card {
+  padding: 2rem 2.5rem;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 20px 40px rgb(0 0 0 / .12);
+  text-align: center;
+}
+
+h1 { margin: 0 0 .25rem; }
+p  { color: #666; }
+
+#counter {
+  font: 600 1rem system-ui, sans-serif;
+  padding: .8rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  color: white;
+  background: linear-gradient(135deg, #6d5dfc, #c056e6);
+  cursor: pointer;
+  transition: transform .1s;
+}
+#counter:active { transform: scale(.96); }

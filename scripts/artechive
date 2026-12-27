@@ -9,13 +9,15 @@
 #   artechive submit DIR [--slug SLUG] [--kind html|md] [--clobber-slug] [--force "REASON"]
 #   artechive status ID
 #   artechive list [QUERY]
+#   artechive templates
 #   artechive get SLUG [OUTDIR]
 #   artechive delete SLUG "REASON"
 #
 # submit reads DIR/artefact.json for the metadata (title, description, tags,
-# made_with, prompt, hide_library_button) and sends every other file. It
-# waits for the result and exits 0 when the artefact was committed, or was
-# already published as sent.
+# made_with, prompt, hide_library_button, template, from_template) and sends
+# every other file. With from_template, DIR holds only the files that
+# template asks for (artechive templates). It waits for the result and exits 0
+# when the artefact was committed, or was already published as sent.
 # preview takes the same folder, commits nothing, and prints a private URL
 # that serves it for an hour (exit 0), or the findings that stopped it.
 
@@ -108,7 +110,7 @@ case "$cmd" in
     jq -n --arg slug "$slug" --arg kind "$kind" --argjson clobber "$clobber" --arg force "$force" \
       --slurpfile meta "$dir/artefact.json" --slurpfile files "$files" '
       {slug: $slug, kind: $kind, files: $files,
-       meta: ($meta[0] | {title, description, tags, made_with, prompt, hide_library_button} | with_entries(select(.value != null)))}
+       meta: ($meta[0] | {title, description, tags, made_with, prompt, hide_library_button, template, from_template} | with_entries(select(.value != null)))}
       + (if $clobber then {clobber_slug: true} else {} end)
       + (if $force != "" then {force: {reason: $force}} else {} end)' > "$body"
 
@@ -135,6 +137,11 @@ case "$cmd" in
     need_token
     q=$(printf '%s' "${1:-}" | jq -sRr @uri)
     api GET "/api/artefacts?query=$q" | jq -r '.[] | "\(.slug)\t\(.kind)\t\(.title)"'
+    ;;
+
+  templates)
+    need_token
+    api GET /api/templates | jq -r '.[] | "\(.slug)\t\(.kind)\t\(.use_for)", (.files | to_entries[] | "  \(.key)\t\(.value)")'
     ;;
 
   get)
@@ -169,7 +176,7 @@ case "$cmd" in
     ;;
 
   help|-h|--help)
-    sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   *)
     die "unknown command $cmd (try: artechive help)"

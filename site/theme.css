@@ -3,13 +3,15 @@
    and font stacks only, with no other styles. Light and dark follow the
    viewer's setting.
 
-   Artefacts are self-contained, so copy this file into your artefact's folder
-   rather than linking to it:
+   Any artefact can use it, from HTML or from CSS:
 
-     curl -fsSL https://artefacts.example.com/theme.css -o artechive-theme.css
-     <link rel="stylesheet" href="./artechive-theme.css">
+     <link rel="stylesheet" href="/theme.css">
+     @import url(/theme.css);
 
    Then use the variables, e.g. body{background:var(--bg);color:var(--ink)}.
+   Published artefacts depend on this file: colours may change, but a variable
+   is never renamed or removed. To keep today's colours, or to use the page
+   away from artechive, copy the file into the artefact's folder instead.
    MIT licensed, like the rest of artechive. */
 
 :root{

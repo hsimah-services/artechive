@@ -10,7 +10,7 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
 
 1. ✔ **One folder, one slug.** `artefacts/<slug>/`, where the slug is lowercase kebab-case (`mirror-teleprompter`). The slug is the URL, so it is **never renamed**. A deleted slug goes into `retired.json` and can **never be reused**: its URL answers "this artefact was removed".
 2. ✔ **One entry file:** `index.html` for a page or `index.md` for a document. Never both. A Markdown artefact opens in the shared viewer at `/md/`.
-3. ✔ **Self-contained and relative.** Everything the page needs sits inside its folder and is referenced by relative path (`./app.js`, `img/a.png`). Don't use root-absolute paths (`/x.js`). The one exception is `href="/"`, which links back to the gallery. There is no build step: no npm, no bundler, no `package.json`, no `node_modules`.
+3. ✔ **Self-contained and relative.** Everything the page needs sits inside its folder and is referenced by relative path (`./app.js`, `img/a.png`). Don't use root-absolute paths (`/x.js`), with two exceptions: `href="/"`, which links back to the gallery, and `/theme.css`, the shared theme (below). There is no build step: no npm, no bundler, no `package.json`, no `node_modules`.
 4. ✔ **No outside network.** Never load scripts, styles, fonts or images from another host (CDNs, Google Fonts) and never `fetch` another host. Download any library into `vendor/` inside the folder, pinned to an exact version, keeping its licence file next to it. Use system fonts, or vendor a font file. The server sends this Content-Security-Policy on every response, so a CDN link simply won't work:
 
    ```
@@ -31,15 +31,45 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
    | `made_with` | no | Which agent or model made it, e.g. `"Claude"` |
    | `prompt` | no | The original ask, in a sentence or two, without personal details |
    | `hide_library_button` | no | `true` to leave out the library button (below) on this page. Only for pages that need the whole screen |
+   | `template` | no | Makes this artefact a template (below). `{"use_for": "...", "files": {"path": "what goes in it"}}` |
+   | `from_template` | no | Slug of the template this artefact was made from. Never together with `template` |
    | `submitted_by` | no | Set by the intake service: the Forgejo user who submitted it |
 
 **Keep the top-right corner clear.** Artechive puts a small logo button in the top-right corner of every HTML artefact's page: 42px square, 10px from the top and right edges, fixed while scrolling. Hovering or tapping it opens a menu with a link back to the library, a link to the artefact's source in voyagr, and the details from `artefact.json`. Don't put controls or anything people must read in the top-right 60×60px. If a page truly needs the whole screen, set `"hide_library_button": true` in `artefact.json`. The button lives in a shadow root and is added through a `<script>` just after `<head>`, so keep a `<head>` tag and don't rely on being the only script on the page. People can also hide it themselves, one artefact at a time.
 
 **Tab icon.** A page that doesn't declare `<link rel="icon">` gets artechive's icon. To use your own, keep the file in your folder and link it relatively (`<link rel="icon" href="./icon.svg">`).
 
-**Theme (optional).** To match the library's look, copy `https://artefacts.example.com/theme.css` into your folder (for example as `artechive-theme.css`), link it relatively, and use its variables: `--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--on-deep`, `--warn`, the palette colours (`--night`, `--forest`, `--moss`, `--fern`, `--leaf`, `--sprout`, `--parch`, `--gold`, `--bark`, `--plum`), `--sans` and `--mono`. It sets colours and font stacks only, and follows light and dark mode. Copy it rather than linking to `/theme.css`, so the artefact stays self-contained.
+**Theme (optional).** To match the library's look, add `<link rel="stylesheet" href="/theme.css">` to the page, or `@import url(/theme.css);` at the top of a stylesheet, and use its variables: `--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--on-deep`, `--warn`, the palette colours (`--night`, `--forest`, `--moss`, `--fern`, `--leaf`, `--sprout`, `--parch`, `--gold`, `--bark`, `--plum`), `--sans` and `--mono`. It sets colours and font stacks only, and follows light and dark mode. Its variables are never renamed or removed, but the colours can change, and your page changes with them. If it must keep today's colours, or work away from artechive, copy `https://artefacts.example.com/theme.css` into your folder and link that relatively instead.
+
+Linking the theme also turns on dark mode for the page: a viewer who prefers dark gets a dark background and light text by default. So take both from the theme (`body{background:var(--bg);color:var(--ink)}`) rather than fixing one of them.
 
 A good artefact also works on a phone (around 400px wide), works in both light and dark mode, and starts with useful sample content rather than a blank screen.
+
+## Templates
+
+A template is an artefact that others are made from, so that things of one kind, such as code snippets, share a layout. It's an ordinary page that works on its own, and its `artefact.json` says what it's for and which files to fill in:
+
+```json
+"template": {
+  "use_for": "Reusable browser code that people will want to try and copy.",
+  "files": {
+    "snippet.html": "The markup that goes inside <body>, with sample content.",
+    "snippet.css": "The styles. Leave this file out if there are none."
+  }
+}
+```
+
+**Using one.** Call `list_templates` before building something new. If one fits, write only the files it lists, and submit them with its `kind` and with `from_template` set to its slug in `meta`. The service copies every other file from the template, unchanged, and refuses your own version of one. You can add files that your part uses, such as an image or a library in `vendor/`. A listed file you don't send is left out, not filled with the template's sample. If the layout doesn't suit, leave out `from_template` and send a whole page.
+
+**Theme colours in a snippet.** The page of the code snippet template (the fiddle) gives its preview the theme's variables, so `var(--acc)` works there without an import. Still put `@import url(/theme.css);` at the top of `snippet.css` when a snippet uses them, so that someone who copies the code can see what it needs. The import also makes the preview follow the viewer's dark mode. Without it the preview stays light.
+
+**Changing one made from a template.** `get_artefact` leaves out the content of the files that came from the template. Edit the others and resubmit them with the same `from_template`. This also picks up the template's current version. Changing a template doesn't change the artefacts already made from it: each has its own copy, so it keeps working whatever happens to the template.
+
+**Making one.** Do this only when the user asks. Add `template` to `meta` and send every file, including a sample of each file to be filled in (✔ they must exist). The page should:
+
+- load those files by relative path, and cope when one is missing;
+- take its title from `./artefact.json`, since its HTML is the same in every copy;
+- include its own path in any `localStorage` key, because all artefacts share one origin and would otherwise overwrite each other.
 
 ## voyagr layout
 
