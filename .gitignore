@@ -2,3 +2,4 @@ catalog.json
 .tmp/
 extensions/*
 !extensions/.gitkeep
+deploy/.env
