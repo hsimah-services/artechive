@@ -268,15 +268,11 @@ describe('intake service', () => {
     await c.close();
   });
 
-  test('accepts an n8n workflow and refuses an active one', async () => {
-    const c = await mcp();
-    const wf = { name: 'W', nodes: [{ name: 'Start', type: 'n8n-nodes-base.manualTrigger', parameters: {}, position: [0, 0] }], connections: {}, active: false };
-    const ok = await settle(c, (await call(c, 'submit_artefact', { slug: 'a-workflow', kind: 'n8n', meta, files: [{ path: 'workflow.json', content: JSON.stringify(wf) }] })).json().id);
-    assert.equal(ok.status, 'committed', JSON.stringify(ok));
-    const active = await settle(c, (await call(c, 'submit_artefact', { slug: 'live-workflow', kind: 'n8n', meta, files: [{ path: 'workflow.json', content: JSON.stringify({ ...wf, active: true }) }] })).json().id);
-    assert.equal(active.status, 'rejected');
-    assert.match(JSON.stringify(active.findings), /inactive/);
-    await c.close();
+  test('accepts only pages and Markdown documents', async () => {
+    const h = { authorization: 'Bearer alice-token', 'content-type': 'application/json' };
+    const r = await fetch(`${base}/api/submissions`, { method: 'POST', headers: h, body: JSON.stringify({ slug: 'a-workflow', kind: 'n8n', meta, files: [{ path: 'workflow.json', content: '{}' }] }) });
+    assert.equal(r.status, 400);
+    assert.match(await r.text(), /kind must be one of html, md/);
   });
 
   test('REST mirror: submit, poll, get', async () => {

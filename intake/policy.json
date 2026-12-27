@@ -14,18 +14,7 @@
     "no-indexeddb": "off",
     "js-parse-error": "warn",
     "md-raw-html": "warn",
-    "html-valid": "warn",
-    "n8n-exec-command": "error",
-    "n8n-ssh": "error",
-    "n8n-code-system": "error",
-    "n8n-http-host": "warn",
-    "n8n-webhook-no-auth": "warn",
-    "n8n-sensitive-credential": "warn"
-  },
-  "n8n": {
-    "$comment": "Hosts HTTP Request nodes may call without a warning (* matches one or more labels), and credential types (regular expressions) that warn.",
-    "allowedHosts": ["loft.hsimah.com", "*.loft.hsimah.com", "helarctos", "space-needle", "localhost"],
-    "sensitiveCredentials": ["^ssh", "^aws", "^google", "^gmail", "^microsoft", "^github", "^gitlab", "^gitea", "^forgejo", "OAuth2", "^postgres", "^mySql", "^mongoDb", "^redis", "^stripe", "^paypal", "^smtp", "^imap"]
+    "html-valid": "warn"
   },
   "htmlValidate": {
     "extends": ["html-validate:standard"],

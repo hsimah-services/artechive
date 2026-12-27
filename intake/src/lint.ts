@@ -15,7 +15,6 @@ export type Level = 'error' | 'warn' | 'off';
 export interface Policy {
   rules: Record<string, Level>;
   htmlValidate: ConfigData;
-  n8n?: { allowedHosts?: string[]; sensitiveCredentials?: string[] };
 }
 
 /** Most findings reported per rule per file; the rest are summarised. */
@@ -87,7 +86,6 @@ export async function lintBundle(bundle: Bundle, policy: Policy, html?: HtmlVali
     else if (/\.m?js$/i.test(f.path)) lintJs(r, f.path, text, 1, /\.mjs$/i.test(f.path));
     else if (/\.css$/i.test(f.path)) lintCss(r, f.path, text, 1);
     else if (/\.md$/i.test(f.path)) lintMarkdown(r, f.path, text);
-    if (f.path === 'workflow.json' && bundle.kind === 'n8n') lintN8n(r, policy, f.path, text);
   }
   return r.finish();
 }
@@ -232,75 +230,6 @@ function lintCss(r: Reporter, file: string, css: string, firstLine: number) {
   }
   for (const m of css.matchAll(/@import\s+(?:url\()?\s*["']?([^"');\s]+)/gi)) {
     if (ABSOLUTE_URL.test(m[1])) r.add('no-external-css', file, firstLine + lineAt(css, m.index) - 1, `@import ${m[1]} loads from another host; vendor it`);
-  }
-}
-
-// ---- n8n workflows ---------------------------------------------------------------
-
-interface N8nNode {
-  name?: string;
-  type?: string;
-  parameters?: Record<string, unknown>;
-  credentials?: Record<string, { name?: string }>;
-}
-
-const CODE_NODES = new Set(['n8n-nodes-base.code', 'n8n-nodes-base.function', 'n8n-nodes-base.functionItem']);
-// Code that reaches the n8n host: processes, files, environment (secrets), module loading.
-const SYSTEM_JS = /\brequire\s*\(|child_process|\bprocess\.(env|exit|binding|mainModule)\b|\bimport\s*\(|\bfrom\s+["'](?:node:)?(?:fs|child_process|os|net|vm)["']/;
-const SYSTEM_PY = /^\s*(?:import|from)\s+(?:os|subprocess|sys|shutil|socket|ctypes|importlib)\b|\b__import__\s*\(|\bopen\s*\(/m;
-
-function hostAllowed(host: string, allowed: string[]): boolean {
-  return allowed.some((pattern) => {
-    if (pattern.startsWith('*.')) return host.endsWith(pattern.slice(1)) && host.length > pattern.length - 1;
-    return host === pattern;
-  });
-}
-
-function lintN8n(r: Reporter, policy: Policy, file: string, text: string) {
-  let wf: { nodes?: N8nNode[] };
-  try {
-    wf = JSON.parse(text);
-  } catch {
-    return; // validate.sh reports broken JSON
-  }
-  const allowed = policy.n8n?.allowedHosts ?? [];
-  const sensitive = (policy.n8n?.sensitiveCredentials ?? []).map((p) => new RegExp(p, 'i'));
-  // Findings point at the node's line in workflow.json.
-  const lineOf = (name: string) => {
-    const i = text.indexOf(`"name": ${JSON.stringify(name)}`);
-    return i >= 0 ? lineAt(text, i) : undefined;
-  };
-
-  for (const n of Array.isArray(wf.nodes) ? wf.nodes : []) {
-    const name = String(n.name ?? '?');
-    const type = String(n.type ?? '');
-    const p = n.parameters ?? {};
-    const at = lineOf(name);
-
-    if (type === 'n8n-nodes-base.executeCommand') r.add('n8n-exec-command', file, at, `node "${name}" runs shell commands on the n8n host`);
-    if (type === 'n8n-nodes-base.ssh') r.add('n8n-ssh', file, at, `node "${name}" runs commands over SSH`);
-    if (CODE_NODES.has(type)) {
-      const js = [p.jsCode, p.functionCode].filter((c): c is string => typeof c === 'string').join('\n');
-      const py = typeof p.pythonCode === 'string' ? p.pythonCode : '';
-      const hit = SYSTEM_JS.exec(js)?.[0] ?? SYSTEM_PY.exec(py)?.[0]?.trim();
-      if (hit) r.add('n8n-code-system', file, at, `Code node "${name}" reaches the n8n host (${hit}); keep Code nodes to data shaping`);
-    }
-    if (type === 'n8n-nodes-base.httpRequest' && typeof p.url === 'string') {
-      // Plain URLs, or the first literal URL inside an expression.
-      const m = /(?:https?:)?\/\/([a-z0-9.-]+)/i.exec(p.url);
-      if (m) {
-        const host = m[1].toLowerCase();
-        if (!hostAllowed(host, allowed)) r.add('n8n-http-host', file, at, `HTTP Request "${name}" calls ${host}, outside the loft (${allowed.join(', ')})`);
-      }
-    }
-    if (type === 'n8n-nodes-base.webhook' && (!p.authentication || p.authentication === 'none')) {
-      r.add('n8n-webhook-no-auth', file, at, `Webhook "${name}" accepts calls without authentication`);
-    }
-    for (const credType of Object.keys(n.credentials ?? {})) {
-      if (sensitive.some((re) => re.test(credType))) {
-        r.add('n8n-sensitive-credential', file, at, `node "${name}" uses a ${credType} credential; whoever imports it acts with that access`);
-      }
-    }
   }
 }
 

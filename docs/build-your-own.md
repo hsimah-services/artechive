@@ -4,7 +4,7 @@ Artechive is shared as is. It runs one person's home lab and nobody supports oth
 
 ---
 
-Help me set up my own copy of **artechive**, a self-hosted archive for the small web pages, Markdown documents and n8n workflows that AI agents make. The source is https://github.com/hsimah-services/artechive (MIT licence). It was built for one person's home lab, called "the loft", and it is unsupported: don't open issues or pull requests upstream, and don't contact the author. Everything you need is in the repo. Where this prompt and the code disagree, trust the code.
+Help me set up my own copy of **artechive**, a self-hosted archive for the small web pages and Markdown documents that AI agents make. The source is https://github.com/hsimah-services/artechive (MIT licence). It was built for one person's home lab, called "the loft", and it is unsupported: don't open issues or pull requests upstream, and don't contact the author. Everything you need is in the repo. Where this prompt and the code disagree, trust the code.
 
 ## Learn it first
 
@@ -43,7 +43,6 @@ Ask these in one round, with a suggested default for each. Wait for my answers.
    ```
 
    - **Defaults:** `intake/src/config.ts`, `deploy/compose.yaml`, `deploy/.env.example`, the `ARTECHIVE_URL` default in `scripts/artechive`, and the server instructions in `intake/src/mcp.ts`.
-   - **Hosts n8n workflows may call without a warning:** `allowedHosts` in `intake/policy.json`. Adjust the test in `intake/test/lint.test.ts` that uses a loft URL.
    - **Container user:** uid/gid 1003 and the names `littledog`/`pack-member` in `deploy/*.Dockerfile` and `deploy/compose.yaml`. `deploy/sync.Dockerfile` must keep a passwd entry for the uid, because ssh refuses to run without one.
    - **Network:** the external `loft-proxy` network in `deploy/compose.yaml`. Use my proxy's network, or a host port bound to the address I choose.
    - **Text for people and agents:** `README.md`, `AGENTS.md`, `docs/deploy.md`, `docs/artefact-rules.md` (served to agents at `/api/rules`), `.llms/skills/artefact-intake/SKILL.md`, `site/llms.txt`, `site/agents/index.html`, and the comment in `site/theme.css`.

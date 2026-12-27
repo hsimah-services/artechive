@@ -12,7 +12,7 @@ ROOT=${ROOT%/}
 for dir in "$ROOT"/*/; do
   [ -f "$dir/artefact.json" ] || continue
   slug=$(basename "$dir")
-  if [ -f "$dir/workflow.json" ]; then kind=n8n; elif [ -f "$dir/index.md" ]; then kind=md; else kind=html; fi
+  if [ -f "$dir/index.md" ]; then kind=md; else kind=html; fi
   jq --arg slug "$slug" --arg kind "$kind" \
     '{slug: $slug, kind: $kind, url: "/a/\($slug)/"} + {tags: []} + .' "$dir/artefact.json"
 done | jq -s 'sort_by(.created, .slug) | reverse'

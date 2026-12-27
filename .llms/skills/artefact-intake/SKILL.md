@@ -1,6 +1,6 @@
 ---
 name: artefact-intake
-description: Keep a small self-contained web page (HTML/CSS/JS), Markdown document or n8n workflow in artechive, the loft's archive at artefacts.loft.hsimah.com. Use when the user wants to keep, save, archive, add, update or delete an artefact, or hands you a page or workflow to store, whether pasted, a local file, a claude.ai artifact link, or something built earlier in the conversation. Also use when asked to build a small tool or page "for artechive".
+description: Keep a small self-contained web page (HTML/CSS/JS) or Markdown document in artechive, the loft's archive at artefacts.loft.hsimah.com. Use when the user wants to keep, save, archive, add, update or delete an artefact, or hands you a page or document to store, whether pasted, a local file, a claude.ai artifact link, or something built earlier in the conversation. Also use when asked to build a small tool or page "for artechive".
 ---
 
 # Artefact intake
@@ -25,11 +25,10 @@ Setup for other harnesses (Codex, pi and more) is at `https://artefacts.loft.hsi
 1. **Read the rules** with `get_rules` (or `artechive rules`). They are short, and they decide whether a submission passes.
 
 2. **Find the source.**
-   - **Pasted HTML, Markdown or workflow JSON:** use it as given.
+   - **Pasted HTML or Markdown:** use it as given.
    - **A local file or folder:** read every file you'll send.
    - **A claude.ai artifact link:** read it with the artifacts tool (`read_artifact`) if you have one; otherwise ask the user to paste it.
    - **Something to build now:** build it to the rules from the start: one `index.html` with inline CSS and JS, no libraries unless they're really needed, light and dark mode, works at 400px wide, top-right corner kept clear (see step 3), and sample content that shows it working. If the user wants it to look like the library, use the artechive theme (see step 3).
-   - **An n8n workflow:** export it from n8n (it must be inactive, with no pinned data); the kind is `n8n` and the file is `workflow.json`.
 
 3. **Shape it.**
    - Vendor anything loaded from another host: download it into `vendor/` at the exact version used, keep its licence file next to it, and point the page at `./vendor/...`. Read what you download.

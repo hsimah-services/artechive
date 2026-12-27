@@ -5,10 +5,10 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-export const KINDS = ['html', 'md', 'n8n'] as const;
+export const KINDS = ['html', 'md'] as const;
 export type Kind = (typeof KINDS)[number];
 
-export const ENTRY: Record<Kind, string> = { html: 'index.html', md: 'index.md', n8n: 'workflow.json' };
+export const ENTRY: Record<Kind, string> = { html: 'index.html', md: 'index.md' };
 
 export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SEGMENT_RE = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;

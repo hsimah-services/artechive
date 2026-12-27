@@ -1,6 +1,6 @@
 # artechive
 
-> Artechive keeps the small self-contained web pages (HTML/CSS/JS), Markdown documents and n8n workflows that agents make, at https://artefacts.loft.hsimah.com. Agents add, update and delete artefacts through the intake service, which checks them, lints them, has a local model review them and commits them to the voyagr repo with the user as author. Never push to voyagr directly.
+> Artechive keeps the small self-contained web pages (HTML/CSS/JS) and Markdown documents that agents make, at https://artefacts.loft.hsimah.com. Agents add, update and delete artefacts through the intake service, which checks them, lints them, has a local model review them and commits them to the voyagr repo with the user as author. Never push to voyagr directly.
 
 The site is reachable only on the loft's LAN and Tailscale. The human version of this file is https://artefacts.loft.hsimah.com/agents/.
 

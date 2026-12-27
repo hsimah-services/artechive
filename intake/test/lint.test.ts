@@ -91,39 +91,3 @@ test('Markdown: raw script HTML warns, code blocks do not', async () => {
   assert.equal(fs[0].rule, 'md-raw-html');
   assert.equal(fs[0].line, 7);
 });
-
-test('n8n: errors for host access, warnings for outside hosts, open webhooks and sensitive credentials', async () => {
-  const node = (name: string, type: string, parameters: object = {}, credentials?: object) => ({ name, type, parameters, position: [0, 0], ...(credentials ? { credentials } : {}) });
-  const wf = {
-    nodes: [
-      node('Shell', 'n8n-nodes-base.executeCommand', { command: 'ls' }),
-      node('Remote', 'n8n-nodes-base.ssh', {}, { sshPassword: { id: '1', name: 'box' } }),
-      node('Env', 'n8n-nodes-base.code', { jsCode: 'return [{ json: { k: process.env.SECRET } }];' }),
-      node('Py', 'n8n-nodes-base.code', { language: 'python', pythonCode: 'import subprocess\nreturn []' }),
-      node('Shape', 'n8n-nodes-base.code', { jsCode: 'return $input.all();' }),
-      node('Loft', 'n8n-nodes-base.httpRequest', { url: 'https://artefacts.loft.hsimah.com/catalog.json' }),
-      node('Model', 'n8n-nodes-base.httpRequest', { url: 'http://helarctos:8080/v1/models' }),
-      node('Outside', 'n8n-nodes-base.httpRequest', { url: '=https://api.example.com/items/{{ $json.id }}' }),
-      node('Hook', 'n8n-nodes-base.webhook', { path: 'x' }),
-      node('Safe hook', 'n8n-nodes-base.webhook', { path: 'y', authentication: 'headerAuth' }),
-      node('Mail', 'n8n-nodes-base.gmail', {}, { gmailOAuth2: { id: '2', name: 'me' } }),
-    ],
-    connections: {},
-  };
-  const fs = await lint([{ path: 'workflow.json', content: JSON.stringify(wf, null, 2) }], policy, 'n8n');
-  const by = (rule: string) => fs.filter((f) => f.rule === rule).map((f) => f.message.match(/"([^"]+)"/)?.[1] ?? f.message);
-  assert.deepEqual(by('n8n-exec-command'), ['Shell']);
-  assert.deepEqual(by('n8n-ssh'), ['Remote']);
-  assert.deepEqual(by('n8n-code-system'), ['Env', 'Py']);
-  assert.deepEqual(by('n8n-http-host'), ['Outside']);
-  assert.deepEqual(by('n8n-webhook-no-auth'), ['Hook']);
-  assert.deepEqual(by('n8n-sensitive-credential'), ['Remote', 'Mail']);
-  assert.equal(fs.find((f) => f.rule === 'n8n-code-system')!.severity, 'error');
-  assert.ok(fs.every((f) => typeof f.line === 'number'));
-});
-
-test('n8n: the example workflow is clean', async () => {
-  const { readFileSync } = await import('node:fs');
-  const text = readFileSync(resolve(import.meta.dirname, '../../examples/weekly-artefact-digest/workflow.json'), 'utf8');
-  assert.deepEqual(await lint([{ path: 'workflow.json', content: text }], policy, 'n8n'), []);
-});
