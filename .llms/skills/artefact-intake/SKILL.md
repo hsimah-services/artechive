@@ -1,6 +1,6 @@
 ---
 name: artefact-intake
-description: Keep a small self-contained web page (HTML/CSS/JS) or Markdown document in artechive, the loft's archive at artefacts.loft.hsimah.com. Use when the user wants to keep, save, archive, add, update or delete an artefact, or hands you a page or document to store, whether pasted, a local file, a claude.ai artifact link, or something built earlier in the conversation. Also use when asked to build a small tool or page "for artechive".
+description: Keep a small self-contained web page (HTML/CSS/JS) or Markdown document in artechive, the archive for what agents make. Use when the user wants to keep, save, archive, add, update or delete an artefact, or hands you a page or document to store, whether pasted, a local file, a claude.ai artifact link, or something built earlier in the conversation. Also use when asked to build a small tool or page "for artechive".
 ---
 
 # Artefact intake
@@ -10,15 +10,15 @@ Artefacts are submitted to the artechive intake service, which checks them, has 
 ## How to reach the service
 
 - **MCP** (preferred): tools `get_rules`, `preview_artefact`, `submit_artefact`, `get_submission`, `list_artefacts`, `get_artefact` and `delete_artefact` from the `artechive` server. If they aren't available, tell the user how to add the server (below) or use the CLI.
-- **CLI**: `artechive` (curl and jq). It's `scripts/artechive` in the artechive repo, or download it from `https://artefacts.loft.hsimah.com/skills/artechive`. It needs `ARTECHIVE_TOKEN` set to the user's Forgejo token. Run `artechive help` to see the commands.
+- **CLI**: `artechive` (curl and jq). Download it from `https://artefacts.example.com/skills/artechive`. It needs `ARTECHIVE_TOKEN` set to the user's Forgejo token. (The copy in the artechive repo, `scripts/artechive`, also needs `ARTECHIVE_URL`.) Run `artechive help` to see the commands.
 
 Adding the MCP server to Claude Code (the user runs this, with their own token, which needs only the `read:user` scope):
 
 ```sh
-claude mcp add --transport http artechive https://artefacts.loft.hsimah.com/mcp --header "Authorization: Bearer <forgejo token>"
+claude mcp add --transport http artechive https://artefacts.example.com/mcp --header "Authorization: Bearer <forgejo token>"
 ```
 
-Setup for other harnesses (Codex, pi and more) is at `https://artefacts.loft.hsimah.com/agents/`, and as plain text at `/llms.txt`.
+Setup for other harnesses (Codex, pi and more) is at `https://artefacts.example.com/agents/`, and as plain text at `/llms.txt`.
 
 ## Steps
 
@@ -38,7 +38,7 @@ Setup for other harnesses (Codex, pi and more) is at `https://artefacts.loft.hsi
    - Strip secrets, tokens and personal details from the content and the sample data.
    - **Keep the top-right corner clear.** Artechive puts its logo button there on every HTML page: a 42px square, 10px in from the top and right edges, fixed while scrolling. Don't put buttons, controls or anything the user must read in the top-right 60×60px. Pad a top bar on the right, or put its actions on the left. If the page really needs the whole screen (a kiosk, a teleprompter, a game), set `hide_library_button: true` in `meta` instead.
    - **Tab icon (optional):** pages without one get artechive's icon automatically. To use your own, put the file in the folder and link it relatively, e.g. `<link rel="icon" href="./icon.svg">`.
-   - **Theme (optional):** to match the library's look, copy `https://artefacts.loft.hsimah.com/theme.css` into the folder as `artechive-theme.css`, link it with `<link rel="stylesheet" href="./artechive-theme.css">` and use its variables (`--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--warn`, and the palette colours). It sets colours and fonts only, and handles light and dark. Don't link to `/theme.css` directly: artefacts must stay self-contained.
+   - **Theme (optional):** to match the library's look, copy `https://artefacts.example.com/theme.css` into the folder as `artechive-theme.css`, link it with `<link rel="stylesheet" href="./artechive-theme.css">` and use its variables (`--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--warn`, and the palette colours). It sets colours and fonts only, and handles light and dark. Don't link to `/theme.css` directly: artefacts must stay self-contained.
    - Otherwise leave the look and behaviour alone. Intake isn't a redesign; if you fix something clearly broken, say so.
 
 4. **Name and describe it.** Pick a short kebab-case slug that says what it does (`mirror-teleprompter`, not `tool-1`). Slugs are permanent URLs and deleted slugs are retired, so confirm the slug with the user unless it's obvious. Check `list_artefacts` for clashes and reuse existing tags. Write `meta`: `title`, `description` (what it does and when you'd use it), `tags`, `made_with` (e.g. "Claude"), and `prompt` (the original ask, without personal details). Add `hide_library_button: true` only when the page needs the top-right corner (see step 3). The service writes `artefact.json` and the date.

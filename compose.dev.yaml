@@ -5,7 +5,13 @@ name: artechive-dev
 
 services:
   artechive:
-    build: {context: ., dockerfile: deploy/web.Dockerfile}
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+      args:
+        PUBLIC_URL: http://127.0.0.1:${ARTECHIVE_PORT:-8080}
+        FORGEJO_URL: https://git.example.com
+        VOYAGR_REPO_NAME: example-org/voyagr
     image: artechive-web:dev
     read_only: true
     tmpfs: ["/tmp"]

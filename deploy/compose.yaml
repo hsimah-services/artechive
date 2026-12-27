@@ -1,9 +1,9 @@
-# artechive on space-needle. Run from a checkout of a release tag:
+# artechive in production. Run from a checkout of a release tag:
 #   cp deploy/.env.example deploy/.env   # fill it in
 #   docker compose -f deploy/compose.yaml up -d --build
-# Container baseline follows the-loft: uid 1003, read-only root, no
-# capabilities, tmpfs /tmp, rotated logs, no host ports (Caddy reaches
-# artechive over loft-proxy).
+# Everything specific to one host or instance comes from deploy/.env.
+# Container baseline: uid 1003, read-only root, no capabilities, tmpfs /tmp,
+# rotated logs, no host ports (the proxy reaches artechive over its network).
 name: artechive
 
 x-baseline: &baseline
@@ -23,12 +23,16 @@ services:
     build:
       context: ..
       dockerfile: deploy/web.Dockerfile
+      args:
+        PUBLIC_URL: ${PUBLIC_URL:?set it in deploy/.env}
+        FORGEJO_URL: ${FORGEJO_URL:?set it in deploy/.env}
+        VOYAGR_REPO_NAME: ${VOYAGR_REPO_NAME:?set it in deploy/.env}
     image: artechive-web:local
     container_name: artechive
     volumes:
       - voyagr:/srv/voyagr:ro
       - previews:/srv/preview:ro
-    networks: [loft-proxy]
+    networks: [proxy]
     mem_limit: 64m
     pids_limit: 64
 
@@ -47,8 +51,8 @@ services:
       - voyagr:/srv/voyagr
       - ${VOYAGR_DEPLOY_KEY?}:/run/secrets/deploy_key:ro
       - ${VOYAGR_KNOWN_HOSTS?}:/run/secrets/known_hosts:ro
-    # kennl.loft.hsimah.com resolves through Mushr; git over SSH on :2222.
-    dns: [192.168.86.28]
+    # A resolver that knows the git host's name.
+    dns: ["${DNS_SERVER:?set it in deploy/.env}"]
     mem_limit: 128m
     pids_limit: 64
 
@@ -60,32 +64,32 @@ services:
     image: artechive-intake:local
     container_name: artechive-intake
     environment:
-      FORGEJO_URL: ${FORGEJO_URL:-https://kennl.loft.hsimah.com}
-      VOYAGR_REPO_NAME: ${VOYAGR_REPO_NAME:-hsimah-services/voyagr}
+      FORGEJO_URL: ${FORGEJO_URL:?set it in deploy/.env}
+      VOYAGR_REPO_NAME: ${VOYAGR_REPO_NAME:?set it in deploy/.env}
       VOYAGR_BRANCH: ${VOYAGR_BRANCH:-main}
       FORGEJO_BOT_TOKEN: ${FORGEJO_BOT_TOKEN?}
       BOT_NAME: ${BOT_NAME:-artechive-bot}
       BOT_EMAIL: ${BOT_EMAIL?}
-      PUBLIC_URL: ${PUBLIC_URL:-https://artefacts.loft.hsimah.com}
+      PUBLIC_URL: ${PUBLIC_URL:?set it in deploy/.env}
       CATALOG_URL: http://artechive:8080/catalog.json
       DB_PATH: /data/intake.sqlite
       RETENTION_DAYS: ${RETENTION_DAYS:-180}
       PREVIEW_DIR: /previews
       PREVIEW_TTL_MINUTES: ${PREVIEW_TTL_MINUTES:-60}
       REVIEW_PROVIDER: ${REVIEW_PROVIDER:-openai-compatible}
-      REVIEW_BASE_URL: ${REVIEW_BASE_URL:-http://helarctos:8080/v1}
+      REVIEW_BASE_URL: ${REVIEW_BASE_URL?set it in deploy/.env}
       REVIEW_API_KEY: ${REVIEW_API_KEY?}
       REVIEW_MODEL: ${REVIEW_MODEL:-gpt-oss-120b}
       REVIEW_FALLBACK_MODEL: ${REVIEW_FALLBACK_MODEL:-}
-      TZ: ${TZ:-America/Los_Angeles}
+      TZ: ${TZ:?set it in deploy/.env}
     volumes:
       # Submission history (SQLite): sudo install -d -o 1003 -g 1003 /opt/artechive/db
       - ${INTAKE_DB_DIR:-/opt/artechive/db}:/data
       # Previews nginx serves at /preview/<token>/; intake removes them after an hour.
       - previews:/previews
-    networks: [loft-proxy]
-    # kennl and helarctos resolve through Mushr.
-    dns: [192.168.86.28]
+    networks: [proxy]
+    # A resolver that knows the git host's and the model host's names.
+    dns: ["${DNS_SERVER:?set it in deploy/.env}"]
     mem_limit: 256m
     pids_limit: 64
 
@@ -97,5 +101,6 @@ volumes:
   previews:
 
 networks:
-  loft-proxy:
+  proxy:
+    name: ${PROXY_NETWORK:?set it in deploy/.env}
     external: true

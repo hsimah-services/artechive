@@ -1,4 +1,4 @@
-// Runtime configuration, all from the environment (deploy/.env on space-needle).
+// Runtime configuration, all from the environment (deploy/.env).
 
 export interface ReviewConfig {
   /** "openai-compatible" (llama-swap, or any /v1/chat/completions server) or "none" to skip. */
@@ -59,15 +59,17 @@ export function loadConfig(): Config {
   if (provider !== 'openai-compatible' && provider !== 'none') {
     throw new Error('REVIEW_PROVIDER must be "openai-compatible" or "none"');
   }
+  // Without a default, so that a missing setting stops intake instead of pointing it at someone else's host.
+  const reviewBaseUrl = provider === 'none' ? env('REVIEW_BASE_URL', '') : env('REVIEW_BASE_URL');
   return {
     port: int('PORT', 3000),
-    publicUrl: env('PUBLIC_URL', 'https://artefacts.loft.hsimah.com').replace(/\/$/, ''),
-    forgejoUrl: env('FORGEJO_URL', 'https://kennl.loft.hsimah.com').replace(/\/$/, ''),
-    voyagrRepo: env('VOYAGR_REPO_NAME', 'hsimah-services/voyagr'),
+    publicUrl: env('PUBLIC_URL').replace(/\/$/, ''),
+    forgejoUrl: env('FORGEJO_URL').replace(/\/$/, ''),
+    voyagrRepo: env('VOYAGR_REPO_NAME'),
     voyagrBranch: env('VOYAGR_BRANCH', 'main'),
     botToken: env('FORGEJO_BOT_TOKEN'),
     botName: env('BOT_NAME', 'artechive-bot'),
-    botEmail: env('BOT_EMAIL', 'artechive-bot@noreply.kennl.loft.hsimah.com'),
+    botEmail: env('BOT_EMAIL'),
     dbPath: env('DB_PATH', '/data/intake.sqlite'),
     scriptsDir: env('SCRIPTS_DIR', '/opt/artechive/scripts'),
     rulesPath: env('RULES_PATH', '/opt/artechive/docs/artefact-rules.md'),
@@ -82,7 +84,7 @@ export function loadConfig(): Config {
     maxPreviews: int('MAX_PREVIEWS', 50),
     review: {
       provider,
-      baseUrl: env('REVIEW_BASE_URL', 'http://helarctos:8080/v1').replace(/\/$/, ''),
+      baseUrl: reviewBaseUrl.replace(/\/$/, ''),
       apiKey: env('REVIEW_API_KEY', ''),
       model: env('REVIEW_MODEL', 'gpt-oss-120b'),
       fallbackModel: env('REVIEW_FALLBACK_MODEL', ''),

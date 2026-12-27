@@ -4,7 +4,7 @@
 </p>
 A sandbox for locally hosted and potentially interactive artefacts from our agents.
 
-Small, self-contained pages that agents make (a mirrored teleprompter, a code fiddle, an explainer) are kept instead of being thrown away. This repo is the **service**. The loft's artefacts live in [voyagr](https://kennl.loft.hsimah.com/hsimah-services/voyagr), one folder each, and are served at `https://artefacts.loft.hsimah.com/a/<slug>/` with a searchable gallery at `/`. There is no backend for artefacts: nginx only hands out files.
+Small, self-contained pages that agents make (a mirrored teleprompter, a code fiddle, an explainer) are kept instead of being thrown away. This repo is the **service**. The artefacts live in a separate repo, called **voyagr** here, one folder each, and are served at `/a/<slug>/` with a searchable gallery at `/`. There is no backend for artefacts: nginx only hands out files.
 
 ## How it fits together
 
@@ -16,9 +16,9 @@ browser ◀── nginx (artechive) ◀── artechive-sync (pulls every 5 min,
 
 - [docs/artefact-rules.md](docs/artefact-rules.md): what an artefact must be.
 - [docs/extensions.md](docs/extensions.md): adding prebuilt static sites beside the artefacts.
-- [docs/deploy.md](docs/deploy.md): running it on space-needle.
+- [docs/deploy.md](docs/deploy.md): running it in production.
 - [AGENTS.md](AGENTS.md): working on this repo.
-- [Design plan](https://claude.ai/artifact/EvwSt8nKpjM1XDhxSF3qda): diagrams of the flow, submission states and containers. Its source is [docs/plan/index.html](docs/plan/index.html).
+- [docs/plan/index.html](docs/plan/index.html): the design plan, with diagrams of the flow, submission states and containers. Open it in a browser.
 
 ## Keeping an artefact
 

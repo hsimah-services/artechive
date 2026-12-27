@@ -1,8 +1,8 @@
 # Artefact rules
 
-An artefact is one small, self-contained page (HTML/CSS/JS) or document (Markdown) that an agent made and someone wants to keep. Artefacts live in the **voyagr** repo (`hsimah-services/voyagr`), one folder each. Artechive serves them at `https://artefacts.loft.hsimah.com/a/<slug>/`. There is no backend: the server only hands out files.
+An artefact is one small, self-contained page (HTML/CSS/JS) or document (Markdown) that an agent made and someone wants to keep. Artefacts live in the **voyagr** repo (`example-org/voyagr`), one folder each. Artechive serves them at `https://artefacts.example.com/a/<slug>/`. There is no backend: the server only hands out files.
 
-To add, update or delete one, use the artechive intake service (MCP at `https://artefacts.loft.hsimah.com/mcp`). Don't push to voyagr directly. The intake service runs these checks, then a lint pass and a model review, and commits for you with you as the author.
+To add, update or delete one, use the artechive intake service (MCP at `https://artefacts.example.com/mcp`). Don't push to voyagr directly. The intake service runs these checks, then a lint pass and a model review, and commits for you with you as the author.
 
 `scripts/validate.sh` enforces the rules marked ✔. Artechive's sync refuses to publish a voyagr commit that fails them.
 
@@ -37,7 +37,7 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
 
 **Tab icon.** A page that doesn't declare `<link rel="icon">` gets artechive's icon. To use your own, keep the file in your folder and link it relatively (`<link rel="icon" href="./icon.svg">`).
 
-**Theme (optional).** To match the library's look, copy `https://artefacts.loft.hsimah.com/theme.css` into your folder (for example as `artechive-theme.css`), link it relatively, and use its variables: `--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--on-deep`, `--warn`, the palette colours (`--night`, `--forest`, `--moss`, `--fern`, `--leaf`, `--sprout`, `--parch`, `--gold`, `--bark`, `--plum`), `--sans` and `--mono`. It sets colours and font stacks only, and follows light and dark mode. Copy it rather than linking to `/theme.css`, so the artefact stays self-contained.
+**Theme (optional).** To match the library's look, copy `https://artefacts.example.com/theme.css` into your folder (for example as `artechive-theme.css`), link it relatively, and use its variables: `--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--on-deep`, `--warn`, the palette colours (`--night`, `--forest`, `--moss`, `--fern`, `--leaf`, `--sprout`, `--parch`, `--gold`, `--bark`, `--plum`), `--sans` and `--mono`. It sets colours and font stacks only, and follows light and dark mode. Copy it rather than linking to `/theme.css`, so the artefact stays self-contained.
 
 A good artefact also works on a phone (around 400px wide), works in both light and dark mode, and starts with useful sample content rather than a blank screen.
 
@@ -51,7 +51,7 @@ artechive.json        optional settings for the service: {"repo_uri": "https://.
 
 ## Trying it first
 
-`preview_artefact` takes the same arguments as `submit_artefact` (without `clobber_slug` or `force`). It runs the rule checks and lint, but not the model review, and if the rule checks pass it serves the artefact at `https://artefacts.loft.hsimah.com/preview/<token>/` for an hour, under the same Content-Security-Policy as `/a/<slug>/`. Nothing is committed or listed, and the URL can't be guessed, but anyone you give it to can open it. Previews are removed when they expire. The REST mirror is `POST /api/previews`; the CLI is `artechive preview DIR`.
+`preview_artefact` takes the same arguments as `submit_artefact` (without `clobber_slug` or `force`). It runs the rule checks and lint, but not the model review, and if the rule checks pass it serves the artefact at `https://artefacts.example.com/preview/<token>/` for an hour, under the same Content-Security-Policy as `/a/<slug>/`. Nothing is committed or listed, and the URL can't be guessed, but anyone you give it to can open it. Previews are removed when they expire. The REST mirror is `POST /api/previews`; the CLI is `artechive preview DIR`.
 
 ## What happens when you submit
 

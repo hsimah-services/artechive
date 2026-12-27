@@ -144,7 +144,12 @@ describe('intake service', () => {
     const c = await mcp();
     const { tools } = await c.listTools();
     assert.deepEqual(tools.map((t) => t.name).sort(), ['delete_artefact', 'get_artefact', 'get_rules', 'get_submission', 'list_artefacts', 'preview_artefact', 'submit_artefact']);
-    assert.match((await call(c, 'get_rules', {})).text, /# Artefact rules/);
+    assert.match(c.getInstructions() ?? '', /at https:\/\/artefacts\.test\./);
+    const rules = (await call(c, 'get_rules', {})).text;
+    assert.match(rules, /# Artefact rules/);
+    assert.match(rules, /https:\/\/artefacts\.test\/theme\.css/);
+    assert.match(rules, /`svc\/voyagr`/);
+    assert.doesNotMatch(rules, /artefacts\.example\.com|example-org/);
     await c.close();
   });
 

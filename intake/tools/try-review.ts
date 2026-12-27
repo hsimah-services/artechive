@@ -1,8 +1,9 @@
 // Runs lint and the model review on a local artefact folder without
 // committing anything, to try the reviewer prompt or a different model.
 //
-//   REVIEW_API_KEY=... node tools/try-review.ts ../examples/fiddle
-//   REVIEW_MODEL=qwen3.5-122b REVIEW_API_KEY=... node tools/try-review.ts DIR
+//   export REVIEW_BASE_URL=http://.../v1 REVIEW_API_KEY=...
+//   node tools/try-review.ts ../examples/fiddle
+//   REVIEW_MODEL=qwen3.5-122b node tools/try-review.ts DIR
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
@@ -17,7 +18,8 @@ if (!process.argv[2] || !statSync(dir).isDirectory()) {
   console.error('usage: node tools/try-review.ts ARTEFACT_DIR');
   process.exit(2);
 }
-process.env.FORGEJO_BOT_TOKEN ??= 'unused';
+// Required by loadConfig, but nothing here publishes or talks to Forgejo.
+for (const name of ['PUBLIC_URL', 'FORGEJO_URL', 'VOYAGR_REPO_NAME', 'FORGEJO_BOT_TOKEN', 'BOT_EMAIL']) process.env[name] ??= 'unused';
 const cfg = loadConfig();
 
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));

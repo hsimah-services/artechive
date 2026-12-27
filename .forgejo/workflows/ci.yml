@@ -1,6 +1,6 @@
-# Forgejo Actions on kennl's runner (helarctos). Jobs run unprivileged with no
+# Forgejo Actions on a self-hosted runner. Jobs run unprivileged with no
 # Docker daemon, so nothing here builds images: configs are checked inside the
-# pinned images as job containers instead (same approach as the-loft).
+# pinned images as job containers instead.
 name: CI
 on:
   push:
@@ -23,6 +23,8 @@ jobs:
         run: sh scripts/catalog.sh examples | jq -e 'length > 0' > /dev/null
       - name: Test the extension installer
         run: sh test/install-extensions.test.sh
+      - name: Test filling in the instance's addresses
+        run: sh test/fill-instance.test.sh
 
   intake:
     runs-on: ubuntu-latest

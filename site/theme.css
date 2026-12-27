@@ -6,7 +6,7 @@
    Artefacts are self-contained, so copy this file into your artefact's folder
    rather than linking to it:
 
-     curl -fsSL https://artefacts.loft.hsimah.com/theme.css -o artechive-theme.css
+     curl -fsSL https://artefacts.example.com/theme.css -o artechive-theme.css
      <link rel="stylesheet" href="./artechive-theme.css">
 
    Then use the variables, e.g. body{background:var(--bg);color:var(--ink)}.
