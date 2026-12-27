@@ -69,8 +69,10 @@ fi
 
 # Patterns that load something from another host. Plain <a href="https://..."> links are allowed.
 EXTERNAL='<(script|link|img|iframe|source|video|audio|embed|object)[^>]*(src|href|srcset)=["'"'"']?(https?:)?//|url\(["'"'"']?(https?:)?//|@import[[:space:]]+(url\()?["'"'"']?(https?:)?//|(fetch|EventSource|WebSocket|importScripts)[[:space:]]*\([[:space:]]*["'"'"'`](https?|wss?):|from[[:space:]]+["'"'"'](https?:)?//|import\([[:space:]]*["'"'"'](https?:)?//'
-# Root-absolute paths escape the artefact folder (href="/" on its own, back to the gallery, is fine).
+# Root-absolute paths escape the artefact folder. Two are fine: href="/" on its own, back to the
+# gallery, and the shared theme, in a link or a CSS url(). THEME makes the second look relative.
 ABSOLUTE='(src|href|action)=["'"'"']?/[^/"'"'"' >]|url\(["'"'"']?/[^/]'
+THEME='s#(href=["'"'"']?|url\(["'"'"']?)/(theme\.css)(["'"'"' >)]|$)#\1\2\3#g'
 SECRETS='sk-ant-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abpr]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
 
 for slug in $slugs; do
@@ -154,8 +156,8 @@ for slug in $slugs; do
     [ -z "$hits" ] || err "$slug" "loads from another host (vendor it into the folder instead):
 $hits"
     # shellcheck disable=SC2086
-    hits=$(grep -EinH "$ABSOLUTE" $texts 2>/dev/null | cut -c1-160)
-    [ -z "$hits" ] || err "$slug" "uses root-absolute paths (make them relative):
+    hits=$(grep -EinH "$ABSOLUTE" $texts 2>/dev/null | sed -E "$THEME" | grep -Ei "$ABSOLUTE" | cut -c1-160)
+    [ -z "$hits" ] || err "$slug" "uses root-absolute paths (make them relative; only / and /theme.css are allowed):
 $hits"
     # shellcheck disable=SC2086
     hits=$(grep -EnH "$SECRETS" $texts 2>/dev/null | cut -c1-120)

@@ -10,7 +10,7 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
 
 1. ✔ **One folder, one slug.** `artefacts/<slug>/`, where the slug is lowercase kebab-case (`mirror-teleprompter`). The slug is the URL, so it is **never renamed**. A deleted slug goes into `retired.json` and can **never be reused**: its URL answers "this artefact was removed".
 2. ✔ **One entry file:** `index.html` for a page or `index.md` for a document. Never both. A Markdown artefact opens in the shared viewer at `/md/`.
-3. ✔ **Self-contained and relative.** Everything the page needs sits inside its folder and is referenced by relative path (`./app.js`, `img/a.png`). Don't use root-absolute paths (`/x.js`). The one exception is `href="/"`, which links back to the gallery. There is no build step: no npm, no bundler, no `package.json`, no `node_modules`.
+3. ✔ **Self-contained and relative.** Everything the page needs sits inside its folder and is referenced by relative path (`./app.js`, `img/a.png`). Don't use root-absolute paths (`/x.js`), with two exceptions: `href="/"`, which links back to the gallery, and `/theme.css`, the shared theme (below). There is no build step: no npm, no bundler, no `package.json`, no `node_modules`.
 4. ✔ **No outside network.** Never load scripts, styles, fonts or images from another host (CDNs, Google Fonts) and never `fetch` another host. Download any library into `vendor/` inside the folder, pinned to an exact version, keeping its licence file next to it. Use system fonts, or vendor a font file. The server sends this Content-Security-Policy on every response, so a CDN link simply won't work:
 
    ```
@@ -39,7 +39,7 @@ To add, update or delete one, use the artechive intake service (MCP at `https://
 
 **Tab icon.** A page that doesn't declare `<link rel="icon">` gets artechive's icon. To use your own, keep the file in your folder and link it relatively (`<link rel="icon" href="./icon.svg">`).
 
-**Theme (optional).** To match the library's look, copy `https://artefacts.example.com/theme.css` into your folder (for example as `artechive-theme.css`), link it relatively, and use its variables: `--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--on-deep`, `--warn`, the palette colours (`--night`, `--forest`, `--moss`, `--fern`, `--leaf`, `--sprout`, `--parch`, `--gold`, `--bark`, `--plum`), `--sans` and `--mono`. It sets colours and font stacks only, and follows light and dark mode. Copy it rather than linking to `/theme.css`, so the artefact stays self-contained.
+**Theme (optional).** To match the library's look, add `<link rel="stylesheet" href="/theme.css">` to the page, or `@import url(/theme.css);` at the top of a stylesheet, and use its variables: `--bg`, `--ink`, `--soft`, `--panel`, `--line`, `--acc`, `--on-acc`, `--deep`, `--on-deep`, `--warn`, the palette colours (`--night`, `--forest`, `--moss`, `--fern`, `--leaf`, `--sprout`, `--parch`, `--gold`, `--bark`, `--plum`), `--sans` and `--mono`. It sets colours and font stacks only, and follows light and dark mode. Its variables are never renamed or removed, but the colours can change, and your page changes with them. If it must keep today's colours, or work away from artechive, copy `https://artefacts.example.com/theme.css` into your folder and link that relatively instead.
 
 A good artefact also works on a phone (around 400px wide), works in both light and dark mode, and starts with useful sample content rather than a blank screen.
 

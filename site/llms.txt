@@ -9,7 +9,7 @@ The site is reachable only on its private network. The human version of this fil
 - [Artefact-intake skill](https://artefacts.example.com/skills/artefact-intake/SKILL.md): the steps to shape, submit, update and delete an artefact. Install it as a skill, or read it and follow it.
 - [Artefact rules](https://artefacts.example.com/api/rules): what every artefact must follow. Public, no token needed. Read before building.
 - [CLI](https://artefacts.example.com/skills/artechive): `artechive`, a POSIX sh script (curl and jq) over the REST API, for harnesses without MCP.
-- [Theme](https://artefacts.example.com/theme.css): the library's colour palette as CSS custom properties, light and dark. Optional. Copy it into the artefact's folder and link it relatively; never link to /theme.css.
+- [Theme](https://artefacts.example.com/theme.css): the library's colour palette as CSS custom properties, light and dark. Optional. Any artefact can link it with `<link rel="stylesheet" href="/theme.css">` or `@import url(/theme.css);`.
 
 ## Building a page
 

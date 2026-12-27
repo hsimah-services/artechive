@@ -81,7 +81,7 @@ describe('intake service', () => {
   /** What the last review was given. */
   let reviewed: Bundle | null = null;
   // The fiddle from examples/, published as a template.
-  const fiddle = Object.fromEntries(['artefact.json', 'index.html', 'snippet.html', 'snippet.css', 'snippet.js'].map((f) => [f, readFileSync(join(repoRoot, 'examples/fiddle', f), 'utf8')]));
+  const fiddle = Object.fromEntries(['artefact.json', 'index.html', 'styles.css', 'app.js', 'snippet.html', 'snippet.css', 'snippet.js'].map((f) => [f, readFileSync(join(repoRoot, 'examples/fiddle', f), 'utf8')]));
   const catalog = [
     { slug: 'fiddle', kind: 'html', url: '/a/fiddle/', ...JSON.parse(fiddle['artefact.json']) },
     { slug: 'red-button', kind: 'html', url: '/a/red-button/', tags: [], title: 'Red button', description: 'A button.', created: '2026-01-03', from_template: 'fiddle' },
@@ -392,7 +392,7 @@ describe('intake service', () => {
     assert.equal(fj.files.get('artefacts/toggle/snippet.html')!.toString(), files[0].content);
     assert.ok(!fj.files.has('artefacts/toggle/snippet.js'), "the template's sample is not passed off as part of the snippet");
     assert.equal(JSON.parse(fj.files.get('artefacts/toggle/artefact.json')!.toString()).from_template, 'fiddle');
-    assert.deepEqual([...reviewed!.templatePaths!], ['index.html']);
+    assert.deepEqual([...reviewed!.templatePaths!].sort(), ['app.js', 'index.html', 'styles.css']);
 
     // Reading it back gives what to edit and resubmit, and no more.
     const got = (await call(c, 'get_artefact', { slug: 'toggle' })).json();

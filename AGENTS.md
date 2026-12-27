@@ -27,7 +27,7 @@ compose.dev.yaml      local preview serving examples/
 examples/             sample artefacts for local runs and CI
 artechive.json        which extensions to install, and where (empty list in git)
 extensions/           built extension folders to install; contents are gitignored
-test/                 template rule, installer, fill-instance and sync tests, and the hello extension fixture (not in examples/, where every folder is an artefact)
+test/                 artefact rule, installer, fill-instance and sync tests, and the hello extension fixture (not in examples/, where every folder is an artefact)
 docs/                 artefact rules (served to agents), extensions and deployment notes
 ```
 
@@ -50,6 +50,7 @@ Deploying the service is manual: check out a release tag on the server and `dock
 - Containers follow one baseline: uid 1003, read-only root, `cap_drop: ALL`, no-new-privileges, tmpfs `/tmp`, rotated logs, no host ports (the reverse proxy reaches them over its own Docker network). Pin images to exact tags.
 - Shell scripts are POSIX `sh` with jq, since they run in Alpine containers. Use `set -o pipefail` wherever a pipe's failure matters.
 - The CI runner has no Docker. Check configs inside pinned images as job containers, never by building images in CI.
+- Artefacts link to `/theme.css`, so `site/theme.css` is a contract: change colours if you need to, but never rename or remove a variable, and add new ones to the list in `docs/artefact-rules.md`.
 
 ## Adding a lint rule
 
@@ -63,7 +64,7 @@ Lint is where quality rules go. Each rule has a level in `intake/policy.json`: `
 
 ```sh
 sh scripts/validate.sh -d examples                 # check the example artefacts
-sh test/validate-template.test.sh                  # test the rules for template and from_template
+sh test/validate.test.sh                           # test the rules for paths and templates
 sh test/install-extensions.test.sh                 # test the extension installer
 sh test/fill-instance.test.sh                      # test filling in the instance's addresses
 sh test/sync-source-url.test.sh                    # test the source link sync publishes
