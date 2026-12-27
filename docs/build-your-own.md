@@ -68,7 +68,7 @@ Ask these in one round, with a suggested default for each. Wait for my answers.
    - a read-only deploy key on the artefacts repo for the sync container, and the git host's SSH host key in `known_hosts`;
    - `deploy/.env` with mode 600;
    - `docker compose -f deploy/compose.yaml up -d --build`;
-   - a proxy route that sends `/mcp*` and `/api/*` to the intake container on port 3000 and everything else to the web container on port 8080.
+   - a proxy route that sends `/mcp`, `/mcp/` (exact matches, not `/mcp*`) and `/api/*` to the intake container on port 3000 and everything else to the web container on port 8080.
 
    Keep it on my LAN or VPN unless I decide otherwise and say so. Anyone who can submit can publish JavaScript that runs on this site's origin.
 

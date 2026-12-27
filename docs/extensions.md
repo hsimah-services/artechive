@@ -78,7 +78,7 @@ Unknown fields are an error, so typos are caught early.
 
 Two extensions can't share a mount. These are reserved: `/a`, `/api`, `/mcp`, `/preview`, `/skills`, `/healthz`, and the name of anything already in `site/`.
 
-Also avoid mounts that start with `/mcp`, such as `/mcp-tools`. The installer accepts them, but the Caddy route in [deploy.md](deploy.md) sends `/mcp*` to intake.
+The proxy in front must match `/mcp` exactly, as the Caddy route in [deploy.md](deploy.md) does. A `/mcp*` rule would send a mount such as `/mcp-tools` to intake.
 
 ## Serving rules
 

@@ -56,7 +56,10 @@ The checkout is only read when compose builds the images. The containers run as 
    ```caddyfile
    artefacts.{$LOFT_DOMAIN} {
    	import cloudflare_tls
-   	handle /mcp* {
+   	handle /mcp {
+   		reverse_proxy artechive-intake:3000
+   	}
+   	handle /mcp/ {
    		reverse_proxy artechive-intake:3000
    	}
    	handle /api/* {
